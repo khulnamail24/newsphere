@@ -32,7 +32,7 @@ interface RouteProps {
 
 function formatContent(html?: string): string {
   if (!html) return '';
-  let cleaned = html
+  const cleaned = html
     // Remove newlines sitting between HTML block tags so they don't turn into extra <br/> gaps
     .replace(/>\s*(?:\r?\n)+\s*</g, '><')
     .replace(/rnrn/g, '<br/>')
