@@ -84,7 +84,7 @@ export default async function BreakingNewsTicker() {
   // Show exact items only ONCE per pass (never duplicate 1 headline into 2/3/4 copies)
   const tickerItems = rawItems;
   const totalChars = rawItems.reduce((sum, item) => sum + (item.title?.length || 0), 0);
-  const durationSec = Math.max(16, Math.min(60, Math.round(14 + totalChars * 0.22)));
+  const durationSec = Math.max(10, Math.min(36, Math.round(8 + totalChars * 0.12)));
 
   const itemStyle = {
     fontFamily:
