@@ -355,15 +355,21 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
             })()}
           </div>
 
-          {/* Right Column: Sidebar Widgets matching screenshot */}
+          {/* Right Column: Sidebar Widgets */}
           <div className="lg:col-span-3 space-y-6">
-            <TabsWidget 
-              latest={serializeList(latestNews)} 
-              popular={serializeList(popularNews)} 
-            />
+            <div className="flex flex-col gap-6">
+              <div className="order-2 lg:order-1">
+                <TabsWidget 
+                  latest={serializeList(latestNews)} 
+                  popular={serializeList(popularNews)} 
+                />
+              </div>
 
-            {/* App Download Promo Box */}
-            <AppPromoBanner />
+              {/* App Download Promo Box */}
+              <div className="order-1 lg:order-2">
+                <AppPromoBanner />
+              </div>
+            </div>
 
             <PrayerWidget />
           </div>

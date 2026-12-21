@@ -274,15 +274,17 @@ h5 {
   margin: 1.5rem 0;
 }
 
-/* Custom Marquee Animation - Crystal Clear Gliding Ticker */
+/* Custom Marquee Animation - Single Non-Duplicated Smooth Glide */
 @keyframes marquee {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  100% { transform: translateX(-100%); }
 }
 
 .animate-marquee {
-  animation: marquee 65s linear infinite;
+  animation: marquee 22s linear infinite;
   display: inline-flex;
+  padding-left: 100%;
+  will-change: transform;
   -webkit-font-smoothing: subpixel-antialiased;
   -moz-osx-font-smoothing: auto;
   text-rendering: optimizeLegibility;

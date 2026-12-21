@@ -374,24 +374,24 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
 
       {/* ================= NAVBAR (Clean, compact NEWSphere navigation) ================= */}
       <nav className="navbar border-t border-[#efefef] bg-white sticky top-0 z-40 hidden md:block">
-        <ul className="max-w-[1400px] mx-auto flex items-center justify-center gap-4 lg:gap-7 xl:gap-8 py-3 px-4 sm:px-6 lg:px-8 list-none whitespace-nowrap select-none overflow-visible">
+        <ul className="max-w-[1440px] mx-auto flex items-center justify-center gap-2.5 lg:gap-5 xl:gap-6 py-3 px-3 sm:px-6 lg:px-8 list-none whitespace-nowrap select-none overflow-visible">
           
           {/* Home Active Icon */}
-          <li className={`cursor-pointer transition hover:text-[#0693FF] ${pathname === '/' ? 'active text-[#0693FF] text-[22px]' : 'text-[20px] text-[#000000]'}`}>
+          <li className={`cursor-pointer transition hover:text-[#0693FF] ${pathname === '/' ? 'active text-[#0693FF] text-[20px] xl:text-[22px]' : 'text-[18px] xl:text-[20px] text-[#000000]'}`}>
             <Link href="/" className="flex items-center justify-center" title="হোম">
               <i className={`fa fa-home ${pathname === '/' ? 'border-b-2 border-[#0693FF] pb-1.5' : ''}`}></i>
             </Link>
           </li>
 
-          {/* Main Clean Navbar Categories (8 core links) */}
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/bangladesh' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+          {/* Main Clean Navbar Categories */}
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/bangladesh' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
             <Link href="/bangladesh" className={`${pathname === '/bangladesh' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
               বাংলাদেশ
             </Link>
           </li>
 
           {/* খুলনাঞ্চল Dropdown */}
-          <li className="relative group text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] text-[#111111] py-1">
+          <li className="relative group text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] text-[#111111] py-1">
             <div className="flex items-center gap-1">
               <Link href="/khulnanchal" className={`${pathname?.startsWith('/khulnanchal') ? 'border-b-2 border-[#0693FF] pb-2 text-[#0693FF] font-bold' : ''}`}>
                 খুলনাঞ্চল
@@ -412,54 +412,64 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
             </div>
           </li>
 
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/politics' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
-            <Link href="/politics" className={`${pathname === '/politics' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
-              রাজনীতি
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/motamot' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/motamot" className={`${pathname === '/motamot' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              মতামত
             </Link>
           </li>
 
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/international' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/international' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
             <Link href="/international" className={`${pathname === '/international' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
               আন্তর্জাতিক
             </Link>
           </li>
 
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/economy' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/economy' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
             <Link href="/economy" className={`${pathname === '/economy' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
               অর্থনীতি
             </Link>
           </li>
 
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/education' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/education' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
             <Link href="/education" className={`${pathname === '/education' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
               শিক্ষা
             </Link>
           </li>
 
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/sports' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/sports' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
             <Link href="/sports" className={`${pathname === '/sports' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
               খেলা
             </Link>
           </li>
 
-          <li className={`text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/entertainment' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/entertainment' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
             <Link href="/entertainment" className={`${pathname === '/entertainment' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
               বিনোদন
             </Link>
           </li>
 
-          {/* More Dropdown */}
-          <li className="relative group text-[18px] lg:text-[20px] cursor-pointer transition hover:text-[#0693FF] text-[#111111] py-1">
-            <div className={`flex items-center gap-1 ${pathname === '/motamot' || pathname === '/literature' || pathname === '/photo-gallery' || pathname === '/video-gallery' ? 'text-[#0693FF] font-bold border-b-2 border-[#0693FF] pb-1.5' : ''}`}>
-              <span>আরও</span>
-              <i className="fa fa-caret-down text-xs text-gray-600 group-hover:text-[#0693FF] inline-block ml-0.5"></i>
-            </div>
-            <div className="absolute right-0 top-full mt-1 w-48 bg-white text-[#222222] shadow-xl py-2 hidden group-hover:block transition z-50 rounded border border-gray-200 text-base">
-              <Link href="/motamot" className={`block px-4 py-1.5 hover:bg-[#0693FF] hover:text-white text-[16px] font-medium transition ${pathname === '/motamot' ? 'text-[#0693FF] font-bold' : 'text-[#333333]'}`}>মতামত</Link>
-              <Link href="/literature" className={`block px-4 py-1.5 hover:bg-[#0693FF] hover:text-white text-[16px] font-medium transition ${pathname === '/literature' ? 'text-[#0693FF] font-bold' : 'text-[#333333]'}`}>সাহিত্য</Link>
-              <Link href="/photo-gallery" className={`block px-4 py-1.5 hover:bg-[#0693FF] hover:text-white text-[16px] font-medium transition ${pathname === '/photo-gallery' ? 'text-[#0693FF] font-bold' : 'text-[#333333]'}`}>ছবি</Link>
-              <Link href="/video-gallery" className={`block px-4 py-1.5 hover:bg-[#0693FF] hover:text-white text-[16px] font-medium transition ${pathname === '/video-gallery' ? 'text-[#0693FF] font-bold' : 'text-[#333333]'}`}>ভিডিও</Link>
-            </div>
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/politics' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/politics" className={`${pathname === '/politics' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              রাজনীতি
+            </Link>
+          </li>
+
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/literature' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/literature" className={`${pathname === '/literature' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              সাহিত্য
+            </Link>
+          </li>
+
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/photo-gallery' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/photo-gallery" className={`${pathname === '/photo-gallery' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              ছবি
+            </Link>
+          </li>
+
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/video-gallery' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/video-gallery" className={`${pathname === '/video-gallery' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              ভিডিও
+            </Link>
           </li>
         </ul>
       </nav>
@@ -521,7 +531,7 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               <div>
                 <button
                   onClick={() => toggleDropdown('khulna')}
-                  className="w-full flex items-center justify-between py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF] text-left focus:outline-none"
+                  className="w-full flex items-center justify-start gap-2 py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF] text-left focus:outline-none"
                 >
                   <span>খুলনাঞ্চল</span>
                   <i className={`fa fa-caret-down text-sm transition transform ${activeDropdown === 'khulna' ? 'rotate-180' : ''}`}></i>
@@ -542,43 +552,36 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
                 )}
               </div>
 
-              <Link href="/politics" onClick={() => setMobileOpen(false)} className="block py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF]">
-                রাজনীতি
+              <Link href="/motamot" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/motamot' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                মতামত
               </Link>
-              <Link href="/international" onClick={() => setMobileOpen(false)} className="block py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF]">
+              <Link href="/international" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/international' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 আন্তর্জাতিক
               </Link>
-              <Link href="/economy" onClick={() => setMobileOpen(false)} className="block py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF]">
+              <Link href="/economy" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/economy' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 অর্থনীতি
               </Link>
-              <Link href="/education" onClick={() => setMobileOpen(false)} className="block py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF]">
+              <Link href="/education" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/education' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 শিক্ষা
               </Link>
-              <Link href="/sports" onClick={() => setMobileOpen(false)} className="block py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF]">
+              <Link href="/sports" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/sports' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 খেলা
               </Link>
-              <Link href="/entertainment" onClick={() => setMobileOpen(false)} className="block py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF]">
+              <Link href="/entertainment" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/entertainment' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 বিনোদন
               </Link>
-
-              {/* আরও with Caret Down */}
-              <div>
-                <button
-                  onClick={() => toggleDropdown('more')}
-                  className="w-full flex items-center justify-between py-3 text-[19px] font-bold text-[#222222] hover:text-[#0693FF] text-left focus:outline-none"
-                >
-                  <span>আরও</span>
-                  <i className={`fa fa-caret-down text-sm transition transform ${activeDropdown === 'more' ? 'rotate-180' : ''}`}></i>
-                </button>
-                {activeDropdown === 'more' && (
-                  <div className="pl-4 pb-2 space-y-2 text-[17px] font-medium text-gray-700">
-                    <Link href="/motamot" onClick={() => setMobileOpen(false)} className="block py-1 hover:text-[#0693FF]">মতামত</Link>
-                    <Link href="/literature" onClick={() => setMobileOpen(false)} className="block py-1 hover:text-[#0693FF]">সাহিত্য</Link>
-                    <Link href="/photo-gallery" onClick={() => setMobileOpen(false)} className="block py-1 hover:text-[#0693FF]">ছবি</Link>
-                    <Link href="/video-gallery" onClick={() => setMobileOpen(false)} className="block py-1 hover:text-[#0693FF]">ভিডিও</Link>
-                  </div>
-                )}
-              </div>
+              <Link href="/politics" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/politics' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                রাজনীতি
+              </Link>
+              <Link href="/literature" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/literature' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                সাহিত্য
+              </Link>
+              <Link href="/photo-gallery" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/photo-gallery' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                ছবি
+              </Link>
+              <Link href="/video-gallery" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/video-gallery' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                ভিডিও
+              </Link>
             </div>
           </div>
 

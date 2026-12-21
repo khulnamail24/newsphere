@@ -81,8 +81,10 @@ export default async function BreakingNewsTicker() {
         isCustom: false,
       }));
 
-  // Duplicate for continuous seamless marquee loop with zero gaps
-  const tickerItems = [...rawItems, ...rawItems, ...rawItems, ...rawItems];
+  // Show exact items only ONCE per pass (never duplicate 1 headline into 2/3/4 copies)
+  const tickerItems = rawItems;
+  const totalChars = rawItems.reduce((sum, item) => sum + (item.title?.length || 0), 0);
+  const durationSec = Math.max(16, Math.min(60, Math.round(14 + totalChars * 0.22)));
 
   const itemStyle = {
     fontFamily:
@@ -108,8 +110,11 @@ export default async function BreakingNewsTicker() {
           </div>
 
           {/* Right Medium-Light NEWSphere Sky Blue Ticker Bar with crisp black scrolling text */}
-          <div className="bg-[#c2e2ff] border-y border-r border-[#93caff] text-black flex-1 overflow-hidden relative flex items-center py-1 px-3">
-            <div className="animate-marquee whitespace-nowrap flex items-center gap-6 font-normal text-black">
+          <div className="bg-[#c2e2ff] border-y border-r border-[#93caff] text-black flex-1 overflow-hidden relative flex items-center py-1">
+            <div
+              className="animate-marquee whitespace-nowrap flex items-center gap-6 font-normal text-black"
+              style={{ animationDuration: `${durationSec}s` }}
+            >
               {tickerItems.map((item, idx) =>
                 item.isCustom ? (
                   <div
@@ -117,11 +122,13 @@ export default async function BreakingNewsTicker() {
                     className="flex items-center gap-3 text-black shrink-0 select-none"
                     style={itemStyle}
                   >
+                    {idx > 0 && (
+                      <span className="text-[#031662] font-extrabold mr-2 select-none text-[11px]">
+                        ◆
+                      </span>
+                    )}
                     <span className="text-black font-normal text-[18px] leading-[25px]">
                       {item.title}
-                    </span>
-                    <span className="text-[#031662] font-extrabold ml-3 select-none text-[11px]">
-                      ◆
                     </span>
                   </div>
                 ) : (
@@ -131,11 +138,13 @@ export default async function BreakingNewsTicker() {
                     className="hover:underline hover:text-[#031662] flex items-center gap-3 text-black transition decoration-[#031662] underline-offset-4 shrink-0"
                     style={itemStyle}
                   >
+                    {idx > 0 && (
+                      <span className="text-[#031662] font-extrabold mr-2 select-none text-[11px]">
+                        ◆
+                      </span>
+                    )}
                     <span className="text-black hover:text-[#031662] font-normal text-[18px] leading-[25px]">
                       {item.title}
-                    </span>
-                    <span className="text-[#031662] font-extrabold ml-3 select-none text-[11px]">
-                      ◆
                     </span>
                   </Link>
                 )

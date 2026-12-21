@@ -89,11 +89,18 @@ export default function SidebarWidgets({
   const bottomAds = sidebarAds.filter(a => a.position === 'sidebar_widget_bottom' || a.position === 'sidebar_banner');
   return (
     <div className="space-y-5">
-      {/* 1. TABS WIDGET (সর্বশেষ | সর্বাধিক পঠিত - 1st) */}
-      <TabsWidget latest={latestNews} popular={popularNews} />
+      {/* Mobile: App Promo Banner first, then TabsWidget; Desktop: TabsWidget first, then App Promo Banner */}
+      <div className="flex flex-col gap-5">
+        {/* 1. TABS WIDGET (সর্বশেষ | সর্বাধিক পঠিত) */}
+        <div className="order-2 lg:order-1">
+          <TabsWidget latest={latestNews} popular={popularNews} />
+        </div>
 
-      {/* 2. APP DOWNLOAD BANNER (NEWSphere app পেতে ক্লিক করুন - Right before Ads) */}
-      <AppPromoBanner />
+        {/* 2. APP DOWNLOAD BANNER (NEWSphere app পেতে ক্লিক করুন) */}
+        <div className="order-1 lg:order-2">
+          <AppPromoBanner />
+        </div>
+      </div>
 
       {/* SIDEBAR AD ABOVE ARCHIVE (Zayna Boutique) */}
       <ZoomableAdImage
