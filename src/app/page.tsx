@@ -432,8 +432,8 @@ export default async function HomePage() {
 
       {/* Main Container ultra-wide desktop friendly max-w-[1520px] */}
       <main className="flex-grow w-full max-w-[1520px] mx-auto px-2.5 sm:px-6 lg:px-8 pt-3.5 pb-8 space-y-4 sm:space-y-5">
-        {/* Top Ad slot */}
-        <AdBanner ad={topAd} fallbackText="বিজ্ঞাপন ব্যানার" hideIfEmpty={false} className="h-20 sm:h-24" />
+        {/* Top Ad slot (hidden when no active top_banner ad is set) */}
+        <AdBanner ad={topAd} fallbackText="বিজ্ঞাপন ব্যানার" hideIfEmpty={true} className="h-20 sm:h-24" />
 
         {/* Main 2-Column Grid (Left Main Content 9 Cols + Right Sidebar 3 Cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">

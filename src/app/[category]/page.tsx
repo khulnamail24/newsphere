@@ -357,15 +357,15 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
           {/* Right Column: Sidebar Widgets */}
           <div className="lg:col-span-3 space-y-6">
-            {/* App Download Promo Box */}
-            <AppPromoBanner />
-
             <TabsWidget 
               latest={serializeList(latestNews)} 
               popular={serializeList(popularNews)} 
             />
 
             <PrayerWidget />
+
+            {/* App Download Promo Box */}
+            <AppPromoBanner />
           </div>
         </div>
       </main>

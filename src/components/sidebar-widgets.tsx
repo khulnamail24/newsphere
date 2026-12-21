@@ -89,10 +89,7 @@ export default function SidebarWidgets({
   const bottomAds = sidebarAds.filter(a => a.position === 'sidebar_widget_bottom' || a.position === 'sidebar_banner');
   return (
     <div className="space-y-5">
-      {/* 1. APP DOWNLOAD BANNER (NEWSphere app পেতে ক্লিক করুন) */}
-      <AppPromoBanner />
-
-      {/* 2. TABS WIDGET (সর্বশেষ | সর্বাধিক পঠিত) */}
+      {/* 1. TABS WIDGET (সর্বশেষ | সর্বাধিক পঠিত) */}
       <TabsWidget latest={latestNews} popular={popularNews} />
 
       {/* SIDEBAR AD ABOVE ARCHIVE (Zayna Boutique) */}
@@ -168,6 +165,9 @@ export default function SidebarWidgets({
 
         <span className="relative z-10 font-normal tracking-normal whitespace-nowrap antialiased">ইউটিউব চ্যানেলে সাবস্ক্রাইব করুন</span>
       </a>
+
+      {/* 10. APP DOWNLOAD BANNER (NEWSphere app পেতে ক্লিক করুন - below YouTube Subscribe Banner) */}
+      <AppPromoBanner />
     </div>
   );
 }
