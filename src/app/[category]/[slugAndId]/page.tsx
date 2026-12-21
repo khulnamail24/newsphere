@@ -795,6 +795,7 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
           </div>
 
           <div className="lg:col-span-3 space-y-6">
+            <AppPromoBanner />
             <TabsWidget latest={serializeList(latestNews)} popular={serializeList(popularNews)} />
             <PrayerWidget />
           </div>

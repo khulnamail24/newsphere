@@ -308,12 +308,12 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
 
         {/* Right Side: Social + Search */}
         <div className="right w-[31%] flex flex-col items-end justify-center">
-          <div className="social flex items-center gap-6 text-[#222222] leading-none">
+          <div className="social flex items-center gap-6 leading-none">
             <a
               href="https://www.facebook.com/61597165270945/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#1877F2] transition flex items-center justify-center"
+              className="text-[#1877F2] hover:scale-110 transition-transform flex items-center justify-center"
               title="Facebook"
               aria-label="Facebook"
             >
@@ -325,7 +325,7 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               href="https://x.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-black transition flex items-center justify-center"
+              className="text-[#000000] hover:scale-110 transition-transform flex items-center justify-center"
               title="X"
               aria-label="X"
             >
@@ -337,7 +337,7 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               href="https://www.youtube.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#FF0000] transition flex items-center justify-center"
+              className="text-[#FF0000] hover:scale-110 transition-transform flex items-center justify-center"
               title="YouTube"
               aria-label="YouTube"
             >
@@ -349,17 +349,29 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               href="https://www.instagram.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#E4405F] transition flex items-center justify-center"
+              className="hover:scale-110 transition-transform flex items-center justify-center"
               title="Instagram"
               aria-label="Instagram"
             >
-              <svg className="w-[23px] h-[23px] fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z" />
+              <svg className="w-[23px] h-[23px]" viewBox="0 0 24 24" aria-hidden="true">
+                <defs>
+                  <radialGradient id="igHeaderGrad" cx="30%" cy="107%" r="150%">
+                    <stop offset="0%" stopColor="#fdf497" />
+                    <stop offset="5%" stopColor="#fdf497" />
+                    <stop offset="45%" stopColor="#fd5949" />
+                    <stop offset="60%" stopColor="#d6249f" />
+                    <stop offset="90%" stopColor="#285AEB" />
+                  </radialGradient>
+                </defs>
+                <path
+                  fill="url(#igHeaderGrad)"
+                  d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"
+                />
               </svg>
             </a>
             <button
               onClick={() => setSearchOpen(!searchOpen)}
-              className="hover:text-[#0693FF] cursor-pointer focus:outline-none flex items-center justify-center"
+              className="text-[#222222] hover:text-[#0693FF] cursor-pointer focus:outline-none flex items-center justify-center"
               title="Search"
               aria-label="Search"
             >
@@ -412,9 +424,9 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
             </div>
           </li>
 
-          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/motamot' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
-            <Link href="/motamot" className={`${pathname === '/motamot' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
-              মতামত
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/politics' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/politics" className={`${pathname === '/politics' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              রাজনীতি
             </Link>
           </li>
 
@@ -448,9 +460,9 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
             </Link>
           </li>
 
-          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/politics' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
-            <Link href="/politics" className={`${pathname === '/politics' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
-              রাজনীতি
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/motamot' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/motamot" className={`${pathname === '/motamot' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              মতামত
             </Link>
           </li>
 
@@ -552,8 +564,8 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
                 )}
               </div>
 
-              <Link href="/motamot" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/motamot' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
-                মতামত
+              <Link href="/politics" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/politics' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                রাজনীতি
               </Link>
               <Link href="/international" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/international' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 আন্তর্জাতিক
@@ -570,8 +582,8 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               <Link href="/entertainment" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/entertainment' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 বিনোদন
               </Link>
-              <Link href="/politics" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/politics' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
-                রাজনীতি
+              <Link href="/motamot" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/motamot' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                মতামত
               </Link>
               <Link href="/literature" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/literature' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 সাহিত্য
