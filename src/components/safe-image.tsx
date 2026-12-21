@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
-export function normalizeImgUrl(url?: string | null, fallback = '/default-news.jpg'): string {
+export const DEFAULT_NEWS_IMAGE = '/default-news.jpg?v=2';
+
+export function normalizeImgUrl(url?: string | null, fallback = DEFAULT_NEWS_IMAGE): string {
   if (!url || typeof url !== 'string' || !url.trim()) return fallback;
   let clean = url.trim();
 
@@ -27,31 +29,36 @@ interface SafeImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>,
 
 export default function SafeImage({
   src,
-  fallbackSrc = '/default-news.jpg',
+  fallbackSrc = DEFAULT_NEWS_IMAGE,
   alt = '',
   className = '',
   ...props
 }: SafeImageProps) {
   const initial = normalizeImgUrl(src, fallbackSrc);
   const [imgSrc, setImgSrc] = useState<string>(initial);
-  const [triedLive, setTriedLive] = useState<boolean>(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     setImgSrc(normalizeImgUrl(src, fallbackSrc));
-    setTriedLive(false);
   }, [src, fallbackSrc]);
 
+  // Catch images that already failed to load during SSR before React hydration
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth === 0 && imgSrc !== fallbackSrc) {
+      setImgSrc(fallbackSrc);
+    }
+  }, [imgSrc, fallbackSrc]);
+
   const handleError = () => {
-    if (!triedLive && imgSrc && imgSrc.startsWith('/uploads/')) {
-      setTriedLive(true);
-      setImgSrc(`https://khulnagazette.com/wp-content${imgSrc}`);
-    } else if (imgSrc !== fallbackSrc) {
+    if (imgSrc !== fallbackSrc) {
       setImgSrc(fallbackSrc);
     }
   };
 
   return (
     <img
+      ref={imgRef}
       loading={props.loading || 'lazy'}
       decoding={props.decoding || 'async'}
       {...props}

@@ -22,28 +22,18 @@ interface PhotoSectionProps {
 const FALLBACK_ITEMS: PhotoNewsItem[] = [
   {
     id: 'pa-1',
-    title: 'NEWSphere ছবি ১',
-    imageUrl: 'https://images.unsplash.com/photo-1596895111956-bf1cf0599ce5?q=80&w=1200&auto=format&fit=crop',
+    title: 'প্রধানমন্ত্রী তারেক রহমানের সভাপতিত্বে সচিবালয়ের মন্ত্রিপরিষদ সভাকক্ষে মন্ত্রিসভার বৈঠক সোমবার বিকেলে অনুষ্ঠিত হয়।',
+    imageUrl: '/images/gallery/photo-1.jpg',
   },
   {
     id: 'pa-2',
-    title: 'NEWSphere ছবি ২',
-    imageUrl: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1200&auto=format&fit=crop',
+    title: 'খুবির এগ্রোটেকনোলজি ডিসিপ্লিনে ইউজিসির হিট প্রকল্পের আওতায় ওবিই বেজড গ্র্যাজুয়েট কারিকুলা ইমপ্রুভমেন্ট শীর্ষক কর্মশালায় প্রধান অতিথির বক্তব্য রাখেন উপাচার্য প্রফেসর ড. মোঃ রেজাউল করিম।',
+    imageUrl: '/images/gallery/photo-2.jpg',
   },
   {
     id: 'pa-3',
-    title: 'NEWSphere ছবি ৩',
-    imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1200&auto=format&fit=crop',
-  },
-  {
-    id: 'pa-4',
-    title: 'NEWSphere ছবি ৪',
-    imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1200&auto=format&fit=crop',
-  },
-  {
-    id: 'pa-5',
-    title: 'NEWSphere ছবি ৫',
-    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1200&auto=format&fit=crop',
+    title: 'জিয়াউর রহমান ফাউন্ডেশনের ভাইস প্রেসিডেন্ট ডা. জুবাইদা রহমান আজ রাজধানীর প্যান প্যাসিফিক সোনারগাঁও হোটেলে 12th International Neurology Conference-2026-এর সমাপনী অনুষ্ঠানে প্রধান অতিথির বক্তৃতা করেন।',
+    imageUrl: '/images/gallery/photo-3.jpg',
   },
 ];
 
@@ -191,12 +181,19 @@ export default function PhotoSection({ photos = [], newsWithPhotos = [] }: Photo
             <div
               key={`${item.id}-${idx}`}
               onClick={() => setLightboxIndex(idx)}
-              className="snap-start shrink-0 w-full sm:w-[calc((100%-16px)/2)] aspect-[16/10] overflow-hidden rounded-none bg-slate-100 cursor-pointer group/img"
+              className="snap-start shrink-0 w-full sm:w-[calc((100%-16px)/2)] aspect-[16/9] overflow-hidden rounded-none bg-white border border-slate-200 cursor-pointer group/img flex items-center justify-center"
             >
               <img
-                src={item.imageUrl}
+                src={item.imageUrl || '/default-news.jpg?v=2'}
                 alt={item.title}
-                className="w-full h-full object-cover rounded-none group-hover/img:scale-[1.03] transition-transform duration-500 ease-out block"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.dataset.fallbackApplied) {
+                    target.dataset.fallbackApplied = '1';
+                    target.src = '/default-news.jpg?v=2';
+                  }
+                }}
+                className="w-full h-full object-contain rounded-none group-hover/img:scale-[1.02] transition-transform duration-500 ease-out block"
               />
             </div>
           ))}
@@ -286,8 +283,15 @@ export default function PhotoSection({ photos = [], newsWithPhotos = [] }: Photo
 
           <img
             onClick={(e) => e.stopPropagation()}
-            src={displayItems[lightboxIndex].imageUrl}
+            src={displayItems[lightboxIndex].imageUrl || '/default-news.jpg?v=2'}
             alt={displayItems[lightboxIndex].title}
+            onError={(e) => {
+              const target = e.currentTarget;
+              if (!target.dataset.fallbackApplied) {
+                target.dataset.fallbackApplied = '1';
+                target.src = '/default-news.jpg?v=2';
+              }
+            }}
             className="max-w-[92vw] max-h-[86vh] object-contain rounded-none shadow-2xl"
           />
         </div>

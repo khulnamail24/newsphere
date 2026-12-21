@@ -8,33 +8,21 @@ export const revalidate = 600; // 10-min Vercel Edge ISR
 const FALLBACK_PHOTOS = [
   {
     id: 'ph-1',
-    imageUrl: 'https://images.unsplash.com/photo-1596895111956-bf1cf0599ce5?q=80&w=1200&auto=format&fit=crop',
-    caption: 'রূপসা সেতুতে সূর্যাস্তের রক্তিম আভা ও খুলনা শহরের গোধূলিলগ্নের নান্দনিক রূপ',
+    imageUrl: '/images/gallery/photo-1.jpg',
+    caption: 'প্রধানমন্ত্রী তারেক রহমানের সভাপতিত্বে সচিবালয়ের মন্ত্রিপরিষদ সভাকক্ষে মন্ত্রিসভার বৈঠক সোমবার বিকেলে অনুষ্ঠিত হয়।',
     credit: 'NEWSphere ফটো ডেস্ক',
   },
   {
     id: 'ph-2',
-    imageUrl: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=800&auto=format&fit=crop',
-    caption: 'সুন্দরবনের জীববৈচিত্র্য ও নদীতীরে হরিণের অবাধ বিচরণ চিত্র',
-    credit: 'এম এ রহমান',
+    imageUrl: '/images/gallery/photo-2.jpg',
+    caption: 'খুবির এগ্রোটেকনোলজি ডিসিপ্লিনে ইউজিসির হিট প্রকল্পের আওতায় ওবিই বেজড গ্র্যাজুয়েট কারিকুলা ইমপ্রুভমেন্ট শীর্ষক কর্মশালায় প্রধান অতিথির বক্তব্য রাখেন উপাচার্য প্রফেসর ড. মোঃ রেজাউল করিম।',
+    credit: 'NEWSphere ফটো ডেস্ক',
   },
   {
     id: 'ph-3',
-    imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop',
-    caption: 'উপকূলীয় জনপদে নতুন সোনালী ধানের ক্ষেত ও স্থানীয় কৃষকের হাসি',
-    credit: 'গেজেট বিশেষ প্রতিনিধি',
-  },
-  {
-    id: 'ph-4',
-    imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800&auto=format&fit=crop',
-    caption: 'কুয়াশাচ্ছন্ন কুঁড়ি ভোরে ভৈরব নদীর তীরে মাঝিদের ব্যস্ত কর্মসংস্থান',
-    credit: 'আরিফ হোসেন',
-  },
-  {
-    id: 'ph-5',
-    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800&auto=format&fit=crop',
-    caption: 'দক্ষিণাঞ্চলের নদী উপকূলে গোধূলি বেলার শান্ত নিবিড় পরিবেশ',
-    credit: 'ফটো গ্যালারি খুলনা',
+    imageUrl: '/images/gallery/photo-3.jpg',
+    caption: 'জিয়াউর রহমান ফাউন্ডেশনের ভাইস প্রেসিডেন্ট ডা. জুবাইদা রহমান আজ রাজধানীর প্যান প্যাসিফিক সোনারগাঁও হোটেলে 12th International Neurology Conference-2026-এর সমাপনী অনুষ্ঠানে প্রধান অতিথির বক্তৃতা করেন।',
+    credit: 'পিআইডি',
   },
 ];
 
@@ -42,7 +30,7 @@ export default async function PublicPhotoGallery() {
   let dbPhotos: any[] = [];
   try {
     dbPhotos = await prisma.galleryPhoto.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
   } catch (err) {
     console.error('Error fetching gallery photos:', err);

@@ -40,12 +40,19 @@ export default function PhotoGrid({ photos }: { photos: Photo[] }) {
           >
             <div 
               onClick={() => openLightbox(idx)}
-              className="aspect-[16/10] w-full bg-gray-100 rounded overflow-hidden relative"
+              className="aspect-[16/9] w-full bg-white border border-gray-100 rounded-none overflow-hidden relative flex items-center justify-center"
             >
               <img 
-                src={item.imageUrl} 
+                src={item.imageUrl || '/default-news.jpg?v=2'} 
                 alt={item.caption || 'গ্যালারি ছবি'} 
-                className="w-full h-full object-cover group-hover:scale-105 transition duration-300" 
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.dataset.fallbackApplied) {
+                    target.dataset.fallbackApplied = '1';
+                    target.src = '/default-news.jpg?v=2';
+                  }
+                }}
+                className="w-full h-full object-contain group-hover:scale-[1.02] transition duration-300" 
               />
               <div className="absolute top-2 left-2 bg-black/60 text-white p-1 rounded">
                 <Camera size={14} />
@@ -118,8 +125,15 @@ export default function PhotoGrid({ photos }: { photos: Photo[] }) {
               className="max-w-4xl max-h-[70vh] flex flex-col items-center justify-center p-2"
             >
               <img 
-                src={photos[index].imageUrl} 
+                src={photos[index].imageUrl || '/default-news.jpg?v=2'} 
                 alt="Lightbox view" 
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.dataset.fallbackApplied) {
+                    target.dataset.fallbackApplied = '1';
+                    target.src = '/default-news.jpg?v=2';
+                  }
+                }}
                 className="max-w-full max-h-[65vh] object-contain rounded shadow-2xl border border-white/10" 
               />
             </div>

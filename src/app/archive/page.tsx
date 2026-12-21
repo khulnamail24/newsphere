@@ -3,6 +3,7 @@ import { findNewsLight } from '@/lib/news-image';
 import PublicHeader from '@/components/public-header';
 import PublicFooter from '@/components/public-footer';
 import SidebarWidgets from '@/components/sidebar-widgets';
+import SafeImage from '@/components/safe-image';
 import Link from 'next/link';
 
 import { getReporterTitle } from '@/lib/reporter-helper';
@@ -186,19 +187,13 @@ export default async function ArchivePage({ searchParams }: ArchivePageProps) {
                         key={item.id}
                         className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col group"
                       >
-                        {item.featuredImage ? (
-                          <Link href={`/${item.category?.slug || 'news'}/${item.id}`} className="block h-44 overflow-hidden relative">
-                            <img
-                              src={item.featuredImage}
-                              alt={item.title}
-                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                            />
-                          </Link>
-                        ) : (
-                          <Link href={`/${item.category?.slug || 'news'}/${item.id}`} className="block h-44 bg-gray-100 flex items-center justify-center text-gray-400 font-bold text-sm">
-                            NEWSphere
-                          </Link>
-                        )}
+                        <Link href={`/${item.category?.slug || 'news'}/${item.id}`} className="block h-44 overflow-hidden relative bg-gray-100">
+                          <SafeImage
+                            src={item.featuredImage}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                          />
+                        </Link>
                         <div className="p-4 flex flex-col justify-between flex-grow space-y-2">
                           <Link href={`/${item.category?.slug || 'news'}/${item.id}`}>
                             <h2 className="font-bold text-base text-gray-900 group-hover:text-[#0693FF] transition leading-snug">
