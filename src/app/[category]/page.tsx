@@ -10,9 +10,41 @@ import TabsWidget from '@/components/tabs-widget';
 import PrayerWidget from '@/components/prayer-widget';
 import AppPromoBanner from '@/components/app-promo-banner';
 import Link from 'next/link';
+import { Metadata } from 'next';
 import { getReporterTitle } from '@/lib/reporter-helper';
 
 export const revalidate = 300; // 5-min Vercel Edge ISR (instantly purged on admin changes)
+
+const CANONICAL_CATEGORY_NAMES: Record<string, string> = {
+  'bangladesh': 'বাংলাদেশ',
+  'khulnanchal': 'খুলনাঞ্চল',
+  'motamot': 'মতামত',
+  'mukto-bhabna': 'মতামত',
+  'muktobhabna': 'মতামত',
+  'international': 'আন্তর্জাতিক',
+  'antorjatik': 'আন্তর্জাতিক',
+  'economy': 'অর্থনীতি',
+  'education': 'শিক্ষা',
+  'shikkha': 'শিক্ষা',
+  'sports': 'খেলা',
+  'khela': 'খেলা',
+  'entertainment': 'বিনোদন',
+  'binodon': 'বিনোদন',
+  'politics': 'রাজনীতি',
+  'literature': 'সাহিত্য',
+  'sahitto': 'সাহিত্য',
+  'sahitya': 'সাহিত্য',
+  'khulna': 'খুলনা',
+  'kushtia': 'কুষ্টিয়া',
+  'chuadanga': 'চুয়াডাঙ্গা',
+  'jhenaidah': 'ঝিনাইদহ',
+  'narail': 'নড়াইল',
+  'bagerhat': 'বাগেরহাট',
+  'magura': 'মাগুরা',
+  'meherpur': 'মেহেরপুর',
+  'jessore': 'যশোর',
+  'satkhira': 'সাতক্ষীরা',
+};
 
 interface CategoryPageProps {
   params: {
@@ -20,6 +52,23 @@ interface CategoryPageProps {
   };
   searchParams: {
     page?: string;
+  };
+}
+
+export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+  const { category } = params;
+  const canonicalName = CANONICAL_CATEGORY_NAMES[category];
+  if (canonicalName) {
+    return {
+      title: `${canonicalName} | NEWSphere`,
+      description: `${canonicalName} বিভাগের সর্বশেষ সংবাদ | NEWSphere`,
+    };
+  }
+  const cat = await prisma.category.findFirst({ where: { slug: category }, select: { name: true } });
+  const name = cat?.name || category;
+  return {
+    title: `${name} | NEWSphere`,
+    description: `${name} বিভাগের সর্বশেষ সংবাদ | NEWSphere`,
   };
 }
 
@@ -78,14 +127,9 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
   const targetAliases = slugAliases[category] || [category];
 
-  // 1. Fetch current category details matching slug or alias
-  const cat = await prisma.category.findFirst({
-    where: {
-      OR: [
-        { slug: { in: targetAliases } },
-        { slug: category }
-      ]
-    },
+  // 1. Fetch current category details: prefer exact slug match first, then alias fallback
+  const exactCat = await prisma.category.findFirst({
+    where: { slug: category },
     include: {
       subCategories: {
         orderBy: { order: 'asc' },
@@ -93,9 +137,24 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     },
   });
 
+  const cat =
+    exactCat ||
+    (await prisma.category.findFirst({
+      where: {
+        slug: { in: targetAliases },
+      },
+      include: {
+        subCategories: {
+          orderBy: { order: 'asc' },
+        },
+      },
+    }));
+
   if (!cat) {
     notFound();
   }
+
+  const displayCategoryName = CANONICAL_CATEGORY_NAMES[category] || cat.name;
 
   // 2. Paginated Fetch of all news items in category (including subcategories and aliases)
   const page = parseInt(searchParams.page || '1');
@@ -212,7 +271,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
                   aria-hidden="true"
                   className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0 -mt-[1px]"
                 />
-                <span>{cat.name}</span>
+                <span>{displayCategoryName}</span>
               </h1>
             </div>
 
