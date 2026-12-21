@@ -482,10 +482,10 @@ export default async function HomePage() {
               />
             )}
 
-            {/* 5. Category Pair 2: রাজনীতি & আন্তর্জাতিক */}
-            {(politicsNews.length > 0 || internationalNews.length > 0) && (
+            {/* 5. Category Pair 2: মতামত & আন্তর্জাতিক */}
+            {(motamotNews.length > 0 || internationalNews.length > 0) && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <CategoryBlock title="রাজনীতি" slug="politics" news={politicsNews as any} mobileLayout="grid" />
+                <CategoryBlock title="মতামত" slug="motamot" news={motamotNews as any} mobileLayout="grid" />
                 <CategoryBlock title="আন্তর্জাতিক" slug="international" news={internationalNews as any} mobileLayout="list" />
               </div>
             )}
@@ -543,11 +543,11 @@ export default async function HomePage() {
             {/* Ad slot: Before Opinion */}
             <AdBanner ad={getAd('home_before_mukto_bhabna')} className="h-20 sm:h-24" />
 
-            {/* 9. Opinion Section (মতামত) */}
+            {/* 9. Politics Section (রাজনীতি) */}
             <CategoryBlock
-              title="মতামত"
-              slug="motamot"
-              news={motamotNews as any}
+              title="রাজনীতি"
+              slug="politics"
+              news={politicsNews as any}
               variant="sports"
               mobileLayout="grid"
               excerptLines={2}

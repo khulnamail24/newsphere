@@ -86,8 +86,8 @@ export default async function PublicFooter() {
             </div>
 
             <div className="flex flex-col items-start gap-2.5 sm:mt-1">
-              {/* Official Real-Color Social Media Icons above Google Play */}
-              <div className="flex items-center gap-2.5">
+              {/* Official Real-Color Social Media Icons above Google Play (Mobile/Tablet only; Desktop shows them in Header) */}
+              <div className="flex lg:hidden items-center gap-2.5">
                 <a
                   href="https://www.facebook.com/61597165270945/"
                   target="_blank"
