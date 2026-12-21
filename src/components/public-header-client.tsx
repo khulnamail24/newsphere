@@ -424,9 +424,9 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
             </div>
           </li>
 
-          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/politics' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
-            <Link href="/politics" className={`${pathname === '/politics' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
-              রাজনীতি
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/motamot' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/motamot" className={`${pathname === '/motamot' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              মতামত
             </Link>
           </li>
 
@@ -460,9 +460,9 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
             </Link>
           </li>
 
-          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/motamot' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
-            <Link href="/motamot" className={`${pathname === '/motamot' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
-              মতামত
+          <li className={`text-[15px] lg:text-[17px] xl:text-[20px] cursor-pointer transition hover:text-[#0693FF] py-1 ${pathname === '/politics' ? 'active text-[#0693FF] font-bold' : 'text-[#111111]'}`}>
+            <Link href="/politics" className={`${pathname === '/politics' ? 'border-b-2 border-[#0693FF] pb-2' : ''}`}>
+              রাজনীতি
             </Link>
           </li>
 
@@ -564,8 +564,8 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
                 )}
               </div>
 
-              <Link href="/politics" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/politics' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
-                রাজনীতি
+              <Link href="/motamot" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/motamot' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                মতামত
               </Link>
               <Link href="/international" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/international' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 আন্তর্জাতিক
@@ -582,8 +582,8 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               <Link href="/entertainment" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/entertainment' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 বিনোদন
               </Link>
-              <Link href="/motamot" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/motamot' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
-                মতামত
+              <Link href="/politics" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/politics' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
+                রাজনীতি
               </Link>
               <Link href="/literature" onClick={() => setMobileOpen(false)} className={`block py-3 text-[19px] font-bold hover:text-[#0693FF] ${pathname === '/literature' ? 'text-[#0693FF]' : 'text-[#222222]'}`}>
                 সাহিত্য
