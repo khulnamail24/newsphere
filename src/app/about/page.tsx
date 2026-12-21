@@ -3,7 +3,7 @@ import PublicFooter from '@/components/public-footer';
 
 export const metadata = {
   title: 'আমাদের সম্পর্কে | About Us — NEWSphere',
-  description: 'শিরোনামের বাইরে, সীমানার ঊর্ধ্বে। Beyond Headlines. Beyond Boundaries.',
+  description: 'শিরোনামের বাইরে, সীমানার ঊর্ধ্বে | Beyond Headlines, Beyond Boundaries',
 };
 
 export default function AboutPage() {
@@ -43,7 +43,7 @@ export default function AboutPage() {
                 margin: 0,
               }}
             >
-              শিরোনামের বাইরে, সীমানার ঊর্ধ্বে।
+              শিরোনামের বাইরে, সীমানার ঊর্ধ্বে
             </h2>
           </div>
 
@@ -93,7 +93,7 @@ export default function AboutPage() {
                 margin: 0,
               }}
             >
-              Beyond Headlines. Beyond Boundaries.
+              Beyond Headlines, Beyond Boundaries
             </h2>
           </div>
 
