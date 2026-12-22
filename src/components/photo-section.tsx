@@ -21,19 +21,29 @@ interface PhotoSectionProps {
 
 const FALLBACK_ITEMS: PhotoNewsItem[] = [
   {
+    id: 'pa-5',
+    title: 'প্রধানমন্ত্রীর তথ্য ও সম্প্রচারবিষয়ক উপদেষ্টা ডা. জাহেদ উর রহমান মঙ্গলবার (২২ ডিসেম্বর) সরকারের বিভিন্ন কার্যক্রমের অগ্রগতি বিষয়ে প্রেস ব্রিফিং করেন।',
+    imageUrl: '/images/gallery/photo-5.jpg',
+  },
+  {
+    id: 'pa-4',
+    title: '‘দ্বাদশ জাতীয় রোভার মুট ২০২৬’-এর উদ্বোধন অনুষ্ঠানে প্রধানমন্ত্রী তারেক রহমান।',
+    imageUrl: '/images/gallery/photo-4.jpg',
+  },
+  {
     id: 'pa-1',
     title: 'প্রধানমন্ত্রী তারেক রহমানের সভাপতিত্বে সচিবালয়ের মন্ত্রিপরিষদ সভাকক্ষে মন্ত্রিসভার বৈঠক সোমবার বিকেলে অনুষ্ঠিত হয়।',
-    imageUrl: '/images/gallery/photo-1.jpg',
+    imageUrl: '/images/gallery/photo-1.jpg?v=2',
   },
   {
     id: 'pa-2',
     title: 'খুবির এগ্রোটেকনোলজি ডিসিপ্লিনে ইউজিসির হিট প্রকল্পের আওতায় ওবিই বেজড গ্র্যাজুয়েট কারিকুলা ইমপ্রুভমেন্ট শীর্ষক কর্মশালায় প্রধান অতিথির বক্তব্য রাখেন উপাচার্য প্রফেসর ড. মোঃ রেজাউল করিম।',
-    imageUrl: '/images/gallery/photo-2.jpg',
+    imageUrl: '/images/gallery/photo-2.jpg?v=2',
   },
   {
     id: 'pa-3',
     title: 'জিয়াউর রহমান ফাউন্ডেশনের ভাইস প্রেসিডেন্ট ডা. জুবাইদা রহমান আজ রাজধানীর প্যান প্যাসিফিক সোনারগাঁও হোটেলে 12th International Neurology Conference-2026-এর সমাপনী অনুষ্ঠানে প্রধান অতিথির বক্তৃতা করেন।',
-    imageUrl: '/images/gallery/photo-3.jpg',
+    imageUrl: '/images/gallery/photo-3.jpg?v=2',
   },
 ];
 
@@ -181,7 +191,7 @@ export default function PhotoSection({ photos = [], newsWithPhotos = [] }: Photo
             <div
               key={`${item.id}-${idx}`}
               onClick={() => setLightboxIndex(idx)}
-              className="snap-start shrink-0 w-full sm:w-[calc((100%-16px)/2)] aspect-[16/9] overflow-hidden rounded-none bg-white border border-slate-200 cursor-pointer group/img flex items-center justify-center"
+              className="relative snap-start shrink-0 w-full sm:w-[calc((100%-16px)/2)] aspect-[16/10] overflow-hidden rounded-none bg-slate-900 cursor-pointer group/img"
             >
               <img
                 src={item.imageUrl || '/default-news.jpg?v=2'}
@@ -193,8 +203,18 @@ export default function PhotoSection({ photos = [], newsWithPhotos = [] }: Photo
                     target.src = '/default-news.jpg?v=2';
                   }
                 }}
-                className="w-full h-full object-contain rounded-none group-hover/img:scale-[1.02] transition-transform duration-500 ease-out block"
+                className="w-full h-full object-cover rounded-none group-hover/img:scale-[1.03] transition-transform duration-500 ease-out block"
               />
+              {item.title && (
+                <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/90 via-black/60 to-transparent pt-3 pb-12 px-3.5 sm:px-4 pointer-events-none">
+                  <h3
+                    className="text-white text-[15px] sm:text-[17px] font-semibold leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                    style={{ fontFamily: 'Bangla, sans-serif', margin: 0 }}
+                  >
+                    {item.title}
+                  </h3>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -281,19 +301,31 @@ export default function PhotoSection({ photos = [], newsWithPhotos = [] }: Photo
             </>
           )}
 
-          <img
+          <div
             onClick={(e) => e.stopPropagation()}
-            src={displayItems[lightboxIndex].imageUrl || '/default-news.jpg?v=2'}
-            alt={displayItems[lightboxIndex].title}
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (!target.dataset.fallbackApplied) {
-                target.dataset.fallbackApplied = '1';
-                target.src = '/default-news.jpg?v=2';
-              }
-            }}
-            className="max-w-[92vw] max-h-[86vh] object-contain rounded-none shadow-2xl"
-          />
+            className="flex flex-col items-center max-w-[92vw] max-h-[90vh] gap-3"
+          >
+            <img
+              src={displayItems[lightboxIndex].imageUrl || '/default-news.jpg?v=2'}
+              alt={displayItems[lightboxIndex].title}
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.dataset.fallbackApplied) {
+                  target.dataset.fallbackApplied = '1';
+                  target.src = '/default-news.jpg?v=2';
+                }
+              }}
+              className="max-w-[92vw] max-h-[76vh] object-contain rounded-none shadow-2xl"
+            />
+            {displayItems[lightboxIndex].title && (
+              <p
+                className="text-white text-center text-[16px] sm:text-[19px] font-medium leading-relaxed max-w-3xl px-2"
+                style={{ fontFamily: 'Bangla, sans-serif' }}
+              >
+                {displayItems[lightboxIndex].title}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </section>

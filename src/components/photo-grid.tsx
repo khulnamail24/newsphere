@@ -36,59 +36,37 @@ export default function PhotoGrid({ photos }: { photos: Photo[] }) {
         {photos.map((item, idx) => (
           <div 
             key={item.id} 
-            className="group cursor-pointer border border-gray-200 rounded overflow-hidden shadow-xs hover:shadow-md transition duration-300 bg-white flex flex-col justify-between p-2.5 space-y-2"
+            onClick={() => openLightbox(idx)}
+            className="group cursor-pointer border border-gray-200 rounded-none overflow-hidden shadow-xs hover:shadow-md transition duration-300 bg-slate-900 relative aspect-[16/10]"
           >
-            <div 
-              onClick={() => openLightbox(idx)}
-              className="aspect-[16/9] w-full bg-white border border-gray-100 rounded-none overflow-hidden relative flex items-center justify-center"
-            >
-              <img 
-                src={item.imageUrl || '/default-news.jpg?v=2'} 
-                alt={item.caption || 'গ্যালারি ছবি'} 
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.dataset.fallbackApplied) {
-                    target.dataset.fallbackApplied = '1';
-                    target.src = '/default-news.jpg?v=2';
-                  }
-                }}
-                className="w-full h-full object-contain group-hover:scale-[1.02] transition duration-300" 
-              />
-              <div className="absolute top-2 left-2 bg-black/60 text-white p-1 rounded">
-                <Camera size={14} />
-              </div>
+            <img 
+              src={item.imageUrl || '/default-news.jpg?v=2'} 
+              alt={item.caption || 'গ্যালারি ছবি'} 
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.dataset.fallbackApplied) {
+                  target.dataset.fallbackApplied = '1';
+                  target.src = '/default-news.jpg?v=2';
+                }
+              }}
+              className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500 block" 
+            />
+            <div className="absolute bottom-2.5 left-2.5 bg-black/60 text-white p-1.5 rounded-none">
+              <Camera size={14} />
             </div>
-
-            <div className="space-y-2 pt-1 flex-grow flex flex-col justify-between">
-              {item.newsUrl && item.newsUrl !== '#' ? (
-                <Link
-                  href={item.newsUrl}
-                  className="text-[17px] sm:text-[19px] font-bold text-[#000000] hover:text-[#e60023] leading-snug line-clamp-2 transition-colors block"
+            {item.caption && (
+              <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/90 via-black/60 to-transparent pt-3 pb-12 px-3.5">
+                <h3
+                  className="text-white text-[15px] sm:text-[17px] font-semibold leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                  style={{ fontFamily: 'Bangla, sans-serif', margin: 0 }}
                 >
-                  {item.caption || 'শিরোনাম নেই'}
-                </Link>
-              ) : (
-                <p 
-                  onClick={() => openLightbox(idx)}
-                  className="text-[17px] sm:text-[19px] font-bold text-[#000000] hover:text-[#e60023] leading-snug line-clamp-2 transition-colors"
-                >
-                  {item.caption || 'শিরোনাম নেই'}
-                </p>
-              )}
-
-              <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-xs text-gray-500 font-semibold">
-                {item.credit && <span>ছবি: {item.credit}</span>}
-                {item.newsUrl && item.newsUrl !== '#' && (
-                  <Link
-                    href={item.newsUrl}
-                    className="text-[#e60023] hover:underline font-bold text-xs inline-flex items-center gap-0.5"
-                  >
-                    <span>পড়ুন</span>
-                    <ExternalLink size={12} />
-                  </Link>
+                  {item.caption}
+                </h3>
+                {item.credit && (
+                  <p className="text-[11px] text-gray-200 mt-1 font-medium">ছবি: {item.credit}</p>
                 )}
               </div>
-            </div>
+            )}
           </div>
         ))}
       </div>
