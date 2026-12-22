@@ -205,16 +205,6 @@ export default function PhotoSection({ photos = [], newsWithPhotos = [] }: Photo
                 }}
                 className="w-full h-full object-cover rounded-none group-hover/img:scale-[1.03] transition-transform duration-500 ease-out block"
               />
-              {item.title && (
-                <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/90 via-black/60 to-transparent pt-3 pb-12 px-3.5 sm:px-4 pointer-events-none">
-                  <h3
-                    className="text-white text-[15px] sm:text-[17px] font-semibold leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
-                    style={{ fontFamily: 'Bangla, sans-serif', margin: 0 }}
-                  >
-                    {item.title}
-                  </h3>
-                </div>
-              )}
             </div>
           ))}
         </div>

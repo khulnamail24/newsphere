@@ -54,19 +54,6 @@ export default function PhotoGrid({ photos }: { photos: Photo[] }) {
             <div className="absolute bottom-2.5 left-2.5 bg-black/60 text-white p-1.5 rounded-none">
               <Camera size={14} />
             </div>
-            {item.caption && (
-              <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/90 via-black/60 to-transparent pt-3 pb-12 px-3.5">
-                <h3
-                  className="text-white text-[15px] sm:text-[17px] font-semibold leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
-                  style={{ fontFamily: 'Bangla, sans-serif', margin: 0 }}
-                >
-                  {item.caption}
-                </h3>
-                {item.credit && (
-                  <p className="text-[11px] text-gray-200 mt-1 font-medium">ছবি: {item.credit}</p>
-                )}
-              </div>
-            )}
           </div>
         ))}
       </div>
