@@ -266,7 +266,12 @@ export default function VideoGalleryManagement() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {videos.map((vid) => {
                 const ytId = getYoutubeId(vid.youtubeUrl);
-                const thumbUrl = ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : null;
+                const thumbUrl =
+                  vid.description && (vid.description.startsWith('/') || vid.description.startsWith('http'))
+                    ? vid.description
+                    : ytId
+                    ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
+                    : null;
 
                 return (
                   <div key={vid.id} className="border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs bg-white group flex flex-col justify-between">

@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { Play, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Play, ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
 
 export interface VideoItem {
   id: string;
   youtubeUrl: string;
   title: string;
-  categoryTag?: string;
-  description?: string;
+  categoryTag?: string | null;
+  description?: string | null;
   createdAt?: string | Date;
 }
 
@@ -19,37 +19,67 @@ interface VideoSectionProps {
 
 const FALLBACK_VIDEOS: VideoItem[] = [
   {
-    id: 'kg-1',
-    title: 'খুলনার সার্বিক উন্নয়ন ও উপকূলীয় অঞ্চলের বিশেষ সংবাদচিত্র — NEWSphere',
-    youtubeUrl: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+    id: 'fb-1',
+    title: 'মোংলায় কোস্ট গার্ডের অভিযানে ৯০৭ কেজি নিষিদ্ধ পলিথিন জব্দ।',
+    youtubeUrl: 'https://www.facebook.com/reel/1206229032085282/',
+    categoryTag: 'facebook',
+    description: '/images/videos/video-1.jpg',
   },
   {
-    id: 'kg-2',
-    title: 'NEWSphere ভিডিও বুলেটিন: রূপসা নদী ও খুলনা শহরের আজকের খবর',
-    youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    id: 'fb-2',
+    title: 'খুলনার ডুমুরিয়ার গুটুদিয়ায় বাস খাদে পড়ে প্রায় ৩৫–৪০ জন আহত, নিহতের খবর নেই।',
+    youtubeUrl: 'https://www.facebook.com/reel/1368763175292822/',
+    categoryTag: 'facebook',
+    description: '/images/videos/video-2.jpg',
   },
   {
-    id: 'kg-3',
-    title: 'সুন্দরবন সংরক্ষণ ও পরিবেশগত বিশেষ অনুসন্ধানী প্রতিবেদন',
-    youtubeUrl: 'https://www.youtube.com/watch?v=L_LUpnjgPso',
+    id: 'fb-3',
+    title: 'খুলনার টুটপাড়ায় মল্লিক ফার্মেসির মালিকের বাড়িতে গুলিবর্ষণের ঘটনা।',
+    youtubeUrl: 'https://www.facebook.com/reel/1171150632333321/',
+    categoryTag: 'facebook',
+    description: '/images/videos/video-3.jpg',
   },
   {
-    id: 'kg-4',
-    title: 'দক্ষিণাঞ্চলের কৃষি, মৎস্য ও ব্যবসা বাণিজ্যের তাজা খবর',
-    youtubeUrl: 'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
-  },
-  {
-    id: 'kg-5',
-    title: 'খুলনা শহরের ইতিহাস ও রূপসা নদীর তীরবর্তী বিশেষ ভিডিওচিত্র',
-    youtubeUrl: 'https://www.youtube.com/watch?v=5qap5aO4i9A',
+    id: 'fb-4',
+    title: 'খুলনার দৌলতপুরে এসআরবি-৬ এর বিশেষ অভিযানে দুইজন গ্রেফতার ও অস্ত্র উদ্ধার।',
+    youtubeUrl: 'https://www.facebook.com/reel/1159556090231034/',
+    categoryTag: 'facebook',
+    description: '/images/videos/video-4.jpg',
   },
 ];
 
-const getYoutubeId = (url: string) => {
-  if (!url) return 'M7lc1UVf-VE';
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+const isFacebookVideo = (url?: string | null) => {
+  if (!url) return false;
+  return /facebook\.com|fb\.watch/i.test(url);
+};
+
+const getYoutubeId = (url?: string | null) => {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/;
   const match = url.match(regExp);
-  return match && match[2].length === 11 ? match[2] : 'M7lc1UVf-VE';
+  return match && match[2].length === 11 ? match[2] : null;
+};
+
+const getVideoThumb = (vid: VideoItem) => {
+  if (vid.description && (vid.description.startsWith('/') || vid.description.startsWith('http'))) {
+    return vid.description;
+  }
+  const ytId = getYoutubeId(vid.youtubeUrl);
+  if (ytId) {
+    return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+  }
+  return '/default-news.jpg?v=2';
+};
+
+const getEmbedUrl = (url: string) => {
+  if (isFacebookVideo(url)) {
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&t=0`;
+  }
+  const ytId = getYoutubeId(url);
+  if (ytId) {
+    return `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
+  }
+  return url;
 };
 
 export default function VideoSection({ videos = [] }: VideoSectionProps) {
@@ -144,14 +174,14 @@ export default function VideoSection({ videos = [] }: VideoSectionProps) {
 
           <div className="flex items-center gap-2.5">
             <a
-              href="https://www.youtube.com"
+              href="https://www.facebook.com/61597165270945/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-[#031662] to-[#0693FF] hover:from-[#041f82] hover:to-[#007be0] text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition shadow-xs hover:shadow"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap bg-[#1877F2] hover:bg-[#1465d8] text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition shadow-xs hover:shadow"
               style={{ fontFamily: 'Bangla, sans-serif' }}
             >
               <Play size={13} className="fill-white shrink-0" />
-              <span className="text-[15px] leading-none">ইউটিউব চ্যানেল</span>
+              <span className="text-[15px] leading-none">ফেসবুক ভিডিও</span>
             </a>
 
             {totalSlides > 1 && (
@@ -185,8 +215,7 @@ export default function VideoSection({ videos = [] }: VideoSectionProps) {
             className="flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory no-scrollbar pb-1"
           >
             {displayVideos.map((vid, idx) => {
-              const ytId = getYoutubeId(vid.youtubeUrl);
-              const thumb = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+              const thumb = getVideoThumb(vid);
 
               return (
                 <div
@@ -198,7 +227,14 @@ export default function VideoSection({ videos = [] }: VideoSectionProps) {
                   <img
                     src={thumb}
                     alt={vid.title}
-                    className="w-full h-full object-cover rounded-none group-hover:scale-105 transition-transform duration-500 ease-out block"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (!target.dataset.fallbackApplied) {
+                        target.dataset.fallbackApplied = '1';
+                        target.src = '/default-news.jpg?v=2';
+                      }
+                    }}
+                    className="w-full h-full object-cover object-center rounded-none group-hover:scale-105 transition-transform duration-500 ease-out block"
                   />
 
                   {/* Subtle Cinema Vignette */}
@@ -234,44 +270,61 @@ export default function VideoSection({ videos = [] }: VideoSectionProps) {
         )}
       </div>
 
-      {/* Clean Video Player Modal */}
-      {playingVideo && (
-        <div
-          onClick={() => setPlayingVideo(null)}
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
-        >
+      {/* Clean Video Player Modal (Supports both Facebook Reels/Videos and YouTube) */}
+      {playingVideo && (() => {
+        const isFb = isFacebookVideo(playingVideo.youtubeUrl);
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl bg-[#031662] rounded-2xl overflow-hidden shadow-2xl border border-white/15"
+            onClick={() => setPlayingVideo(null)}
+            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/15 text-white gap-3">
-              <h3
-                className="text-base sm:text-lg font-bold truncate"
-                style={{ fontFamily: 'Bangla, sans-serif' }}
-              >
-                {playingVideo.title}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setPlayingVideo(null)}
-                aria-label="বন্ধ করুন"
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#0693FF] text-white flex items-center justify-center transition shrink-0 cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="aspect-video w-full bg-black">
-              <iframe
-                src={`https://www.youtube.com/embed/${getYoutubeId(playingVideo.youtubeUrl)}?autoplay=1&rel=0`}
-                title={playingVideo.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full border-0"
-              />
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full ${isFb ? 'max-w-[540px]' : 'max-w-4xl'} bg-[#031662] rounded-2xl overflow-hidden shadow-2xl border border-white/15`}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/15 text-white gap-3">
+                <h3
+                  className="text-base sm:text-lg font-bold leading-snug line-clamp-2"
+                  style={{ fontFamily: 'Bangla, sans-serif' }}
+                >
+                  {playingVideo.title}
+                </h3>
+                <div className="flex items-center gap-2 shrink-0">
+                  {isFb && (
+                    <a
+                      href={playingVideo.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold bg-[#1877F2] hover:bg-[#1465d8] text-white px-2.5 py-1.5 rounded-lg transition"
+                    >
+                      <span>Facebook</span>
+                      <ExternalLink size={12} />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPlayingVideo(null)}
+                    aria-label="বন্ধ করুন"
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#0693FF] text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+              <div className={`${isFb ? 'h-[72vh] max-h-[620px]' : 'aspect-video'} w-full bg-black`}>
+                <iframe
+                  src={getEmbedUrl(playingVideo.youtubeUrl)}
+                  title={playingVideo.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  scrolling="no"
+                  className="w-full h-full border-0"
+                />
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </section>
   );
 }
