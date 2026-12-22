@@ -77,9 +77,6 @@ export default async function PublicFooter() {
               <Link href="/converter" className="text-[#ffffff] hover:text-[#ff4444] transition duration-300 flex items-center gap-1.5">
                 <span className="text-[#ed0022] font-extrabold">•</span> কনভার্টার
               </Link>
-              <Link href="/greeting-cards" className="text-[#ffffff] hover:text-[#ff4444] transition duration-300 flex items-center gap-1.5">
-                <span className="text-[#ed0022] font-extrabold">•</span> শুভেচ্ছা কার্ড
-              </Link>
               <Link href="/jobs" className="text-[#ffffff] hover:text-[#ff4444] transition duration-300 flex items-center gap-1.5">
                 <span className="text-[#ed0022] font-extrabold">•</span> NEWSphere-এ চাকরি
               </Link>
