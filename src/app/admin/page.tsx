@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 
 import { findNewsLight } from '@/lib/news-image';
+import AdminCelebrationToggle from '@/components/admin-celebration-toggle';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0; // Disable server cache for admin index to ensure live stats
@@ -185,6 +186,11 @@ export default async function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Launch Celebration Animation On/Off Control */}
+      {['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(role) && (
+        <AdminCelebrationToggle />
+      )}
 
       {/* 2. Grid Metric Cards - Readable Contrast */}
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(role) ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-5`}>
