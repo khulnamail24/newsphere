@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 export default function SilentAutoRefresh({ intervalMs = 10000 }: { intervalMs?: number }) {
   const router = useRouter();
   const lastVersionRef = useRef<string | null>(null);
+  const lastBuildRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
 
   useEffect(() => {
@@ -38,6 +39,20 @@ export default function SilentAutoRefresh({ intervalMs = 10000 }: { intervalMs?:
         if (!res.ok) return;
         const data = await res.json();
         const nextVersion = typeof data?.v === 'string' ? data.v : null;
+        const nextBuild = typeof data?.b === 'string' ? data.b : null;
+
+        // If the server was redeployed with a new Next.js build, do a clean full reload
+        // instead of router.refresh() to prevent stale JS chunk / client-side exceptions
+        if (nextBuild) {
+          if (lastBuildRef.current === null) {
+            lastBuildRef.current = nextBuild;
+          } else if (lastBuildRef.current !== nextBuild) {
+            lastBuildRef.current = nextBuild;
+            window.location.reload();
+            return;
+          }
+        }
+
         if (!nextVersion) return;
 
         if (lastVersionRef.current === null) {
