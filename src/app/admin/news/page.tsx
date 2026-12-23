@@ -103,6 +103,13 @@ export default function NewsManagementList() {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const urlQ = new URLSearchParams(window.location.search).get('q');
+      if (urlQ && urlQ.trim()) {
+        setQuery(urlQ.trim());
+        setSearchInput(urlQ.trim());
+      }
+    }
     fetch('/api/categories')
       .then((res) => res.json())
       .then((data) => {

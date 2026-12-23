@@ -278,44 +278,83 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
     }
   };
 
+  const toSafeIso = (val?: string | null): string | null => {
+    if (!val || !val.trim()) return null;
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d.toISOString();
+  };
+
+  const resolveEffectiveCategoryId = (): string => {
+    if (categoryId) return categoryId;
+    const tagSet = new Set(
+      tagsInput
+        .split(',')
+        .map((t: string) => t.trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const nonTopMatch = categories.find(
+      (cat) =>
+        tagSet.has(cat.name.toLowerCase()) &&
+        cat.slug !== 'top-news' &&
+        !cat.name.includes('টপ নিউজ')
+    );
+    if (nonTopMatch) return nonTopMatch.id;
+    const anyMatch = categories.find((cat) => tagSet.has(cat.name.toLowerCase()));
+    if (anyMatch) return anyMatch.id;
+    return initialData?.categoryId || '';
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !content || !categoryId) {
-      setError('শিরোনাম, কন্টেন্ট এবং ক্যাটাগরি আবশ্যক।');
+    const effectiveCategoryId = resolveEffectiveCategoryId();
+
+    if (!title.trim() || !content.trim() || !effectiveCategoryId) {
+      const missing: string[] = [];
+      if (!title.trim()) missing.push('শিরোনাম');
+      if (!content.trim()) missing.push('কন্টেন্ট');
+      if (!effectiveCategoryId) missing.push('ক্যাটাগরি');
+      setError(`${missing.join(', ')} আবশ্যক।`);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
+    }
+
+    if (effectiveCategoryId !== categoryId) {
+      setCategoryId(effectiveCategoryId);
     }
 
     setLoading(true);
     setError('');
     setSuccess('');
 
-    const tagsArray = tagsInput
-      .split(',')
-      .map((t: string) => t.trim())
-      .filter((t: string) => t.length > 0);
-
-    const payload = {
-      title,
-      subtitle: subtitle || null,
-      content,
-      featuredImage: featuredImage || null,
-      imageCaption: imageCaption || null,
-      photoCredit: photoCredit || null,
-      categoryId,
-      subCategoryId: subCategoryId || null,
-      reporterName: reporterName || null,
-      authorTitle: authorTitle || null,
-      status,
-      isBreaking,
-      isFeatured,
-      tags: tagsArray,
-      scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
-      publishedAt: publishedAt ? new Date(publishedAt).toISOString() : null,
-      metaTitle: metaTitle || null,
-      metaDescription: metaDescription || null,
-    };
-
     try {
+      const tagsArray = tagsInput
+        .split(',')
+        .map((t: string) => t.trim())
+        .filter((t: string) => t.length > 0);
+
+      const payload = {
+        title: title.trim(),
+        subtitle: subtitle || null,
+        content,
+        featuredImage: featuredImage || null,
+        imageCaption: imageCaption || null,
+        photoCredit: photoCredit || null,
+        categoryId: effectiveCategoryId,
+        subCategoryId: subCategoryId || null,
+        reporterName: reporterName || null,
+        authorTitle: authorTitle || null,
+        status,
+        isBreaking,
+        isFeatured,
+        tags: tagsArray,
+        scheduledAt: toSafeIso(scheduledAt),
+        publishedAt: toSafeIso(publishedAt),
+        metaTitle: metaTitle || null,
+        metaDescription: metaDescription || null,
+      };
+
       const url = newsId ? `/api/news/${newsId}` : '/api/news';
       const method = newsId ? 'PUT' : 'POST';
 
@@ -337,24 +376,30 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('kg_news_draft');
         }
-        setSuccess(newsId ? 'Post updated successfully.' : 'New post created successfully.');
+        setSuccess(newsId ? 'পোস্ট সফলভাবে আপডেট হয়েছে!' : 'নতুন পোস্ট সফলভাবে প্রকাশিত হয়েছে!');
         router.refresh();
         setTimeout(() => {
           router.push('/admin/news');
           router.refresh();
         }, 700);
       } else {
-        setError(data.error || `Failed to save post (${res.status}).`);
+        setError(data.error || `পোস্ট সেভ করতে ব্যর্থ হয়েছে (${res.status})।`);
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
-    } catch (err) {
-      setError('Network request failed.');
+    } catch (err: any) {
+      setError(err?.message || 'নেটওয়ার্ক সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-7xl font-sans text-gray-800">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6 max-w-7xl font-sans text-gray-800">
       {/* Notifications */}
       {hasDraft && (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-2.5 rounded text-xs flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
@@ -620,14 +665,26 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               )}
 
               {/* Bottom Primary Publish / Update Button */}
-              <div className="bg-gray-50 -mx-3.5 -mb-3.5 p-3.5 border-t border-gray-200 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-1.5 rounded text-xs shadow-2xs transition disabled:opacity-50"
-                >
-                  {loading ? 'Saving...' : newsId ? 'Update' : 'Publish'}
-                </button>
+              <div className="bg-gray-50 -mx-3.5 -mb-3.5 p-3.5 border-t border-gray-200 space-y-2">
+                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-2.5 py-1.5 rounded text-[11px] font-semibold">
+                    {error}
+                  </div>
+                )}
+                {success && (
+                  <div className="bg-green-50 border border-green-200 text-green-700 px-2.5 py-1.5 rounded text-[11px] font-semibold">
+                    {success}
+                  </div>
+                )}
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-1.5 rounded text-xs shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                  >
+                    {loading ? 'Saving...' : newsId ? 'Update' : 'Publish'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -703,9 +760,24 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                                 setTagsInput([...currentTags, c.name].join(', '));
                               }
                             } else {
-                              if (categoryId === c.id) setCategoryId('');
                               const currentTags = tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean);
-                              setTagsInput(currentTags.filter((t: string) => t.toLowerCase() !== c.name.toLowerCase()).join(', '));
+                              const remainingTags = currentTags.filter((t: string) => t.toLowerCase() !== c.name.toLowerCase());
+                              setTagsInput(remainingTags.join(', '));
+                              if (categoryId === c.id) {
+                                // Automatically promote another checked category so categoryId never becomes silently empty
+                                const remSet = new Set(remainingTags.map((t: string) => t.toLowerCase()));
+                                const nextNonTop = categories.find(
+                                  (cat) =>
+                                    cat.id !== c.id &&
+                                    remSet.has(cat.name.toLowerCase()) &&
+                                    cat.slug !== 'top-news' &&
+                                    !cat.name.includes('টপ নিউজ')
+                                );
+                                const nextAny = categories.find(
+                                  (cat) => cat.id !== c.id && remSet.has(cat.name.toLowerCase())
+                                );
+                                setCategoryId(nextNonTop?.id || nextAny?.id || '');
+                              }
                             }
                           }}
                           className="rounded border-gray-400 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5"

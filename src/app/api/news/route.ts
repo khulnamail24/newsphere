@@ -287,18 +287,17 @@ export async function POST(req: Request) {
         scheduledAt: parsedScheduledAt,
         metaTitle: metaTitle || null,
         metaDescription: metaDescription || null,
-        tags: {
-          create: tagConnects,
-        },
       } as any,
-      include: {
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
-      },
     });
+
+    if (tagConnects.length > 0) {
+      await prisma.newsTag.createMany({
+        data: tagConnects.map((tc) => ({
+          newsId: news.id,
+          tagId: tc.tagId,
+        })),
+      });
+    }
 
     // Auto-sync with Top News (Reorder) if "টপ নিউজ" category/checkbox was selected
     if (finalStatus === 'PUBLISHED') {
@@ -323,6 +322,8 @@ export async function POST(req: Request) {
         revalidateTag('site-version');
         revalidatePath('/', 'layout');
         revalidatePath('/');
+        revalidatePath('/[category]', 'page');
+        revalidatePath('/[category]/[slugAndId]', 'page');
         if (cat && cat.slug) {
           const catPath = cat.slug.startsWith('/') ? cat.slug : `/${cat.slug}`;
           revalidatePath(catPath);

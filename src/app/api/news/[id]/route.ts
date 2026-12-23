@@ -224,6 +224,7 @@ export async function PUT(
       typeof featuredImage === 'string' &&
       featuredImage.startsWith(`/api/news-image/${id}`);
 
+    // Update core news fields without nested MongoDB transactions
     const updated = await prisma.news.update({
       where: { id },
       data: {
@@ -244,9 +245,6 @@ export async function PUT(
         scheduledAt: finalStatus === 'SCHEDULED' && scheduledAt ? new Date(scheduledAt) : null,
         metaTitle: metaTitle || null,
         metaDescription: metaDescription || null,
-        tags: {
-          create: tagConnects,
-        },
       } as any,
       select: {
         id: true,
@@ -258,12 +256,22 @@ export async function PUT(
         status: true,
         publishedAt: true,
         updatedAt: true,
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
       },
+    });
+
+    // Replace NewsTag join records cleanly outside nested update transaction
+    if (tagConnects.length > 0) {
+      await prisma.newsTag.createMany({
+        data: tagConnects.map((tc) => ({
+          newsId: id,
+          tagId: tc.tagId,
+        })),
+      });
+    }
+
+    const updatedTags = await prisma.newsTag.findMany({
+      where: { newsId: id },
+      include: { tag: true },
     });
 
     // Auto-sync with Top News (Reorder) when "টপ নিউজ" category/checkbox is checked or unchecked
@@ -290,8 +298,15 @@ export async function PUT(
       revalidateTag('site-version');
       revalidatePath('/', 'layout');
       revalidatePath('/');
+      revalidatePath('/[category]', 'page');
+      revalidatePath('/[category]/[slugAndId]', 'page');
+      if (prevCat) {
+        revalidatePath(`/${prevCat.slug}`);
+        revalidatePath(`/${prevCat.slug}/${updated.id}`);
+      }
       if (newCat) {
         revalidatePath(`/${newCat.slug}`);
+        revalidatePath(`/${newCat.slug}/${updated.id}`);
         revalidatePath(`/${newCat.slug}/${updated.slug}-${updated.id}`);
         if (newSub) {
           revalidatePath(`/${newCat.slug}/${newSub.slug}`);
@@ -303,6 +318,7 @@ export async function PUT(
 
     return NextResponse.json({
       ...updated,
+      tags: updatedTags,
       featuredImage: keepExistingImage
         ? `/api/news-image/${updated.id}?v=${updated.updatedAt.getTime()}`
         : toNewsImageUrl(updated.id, featuredImage || null, updated.updatedAt),
@@ -498,10 +514,15 @@ export async function PATCH(
       revalidateTag('site-version');
       revalidatePath('/', 'layout');
       revalidatePath('/');
+      revalidatePath('/[category]', 'page');
+      revalidatePath('/[category]/[slugAndId]', 'page');
       const catIds = Array.from(new Set([existingNews.categoryId, updateData.categoryId].filter(Boolean)));
       for (const cid of catIds) {
         const cat = await prisma.category.findUnique({ where: { id: cid } });
-        if (cat) revalidatePath(`/${cat.slug}`);
+        if (cat) {
+          revalidatePath(`/${cat.slug}`);
+          revalidatePath(`/${cat.slug}/${id}`);
+        }
       }
     } catch (err) {
       console.error('Revalidate error:', err);

@@ -3,39 +3,50 @@
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  FolderKanban, 
-  Newspaper, 
-  Image as ImageIcon, 
-  Video, 
-  Clock, 
-  LogOut, 
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Newspaper,
+  Image as ImageIcon,
+  Video,
+  Clock,
+  LogOut,
   User as UserIcon,
-  ChevronRight,
   Menu,
   X,
   Users,
   Megaphone,
   MessageSquare,
-  Sparkles,
+  Radio,
   ExternalLink,
   Globe,
-  ShieldCheck,
   ArrowUpDown,
-  PlusCircle,
+  Plus,
   Search,
-  Bell,
-  Home,
-  Briefcase
+  Briefcase,
+  ChevronRight,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+
+interface NavItem {
+  name: string;
+  href: string;
+  icon: any;
+  badge?: number | null;
+  badgeTone?: 'amber' | 'rose';
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [quickSearch, setQuickSearch] = useState('');
 
   const [counts, setCounts] = useState<{ pendingComments: number; draftNews: number }>({
     pendingComments: 0,
@@ -43,6 +54,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   });
 
   const role = (session?.user as any)?.role || 'REPORTER';
+  const canCreatePost = ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR', 'REPORTER', 'CONTRIBUTOR'].includes(role);
 
   // Redirect Subscribers out of admin panel
   useEffect(() => {
@@ -61,7 +73,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             setCounts(data);
           }
         })
-        .catch((err) => console.error(err));
+        .catch(() => {});
     }
   }, [status, pathname]);
 
@@ -72,355 +84,319 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (status === 'authenticated' && role === 'SUBSCRIBER') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-500"></div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-300 border-t-[#031662]" />
       </div>
     );
   }
 
-  // Build navigation items based on role
-  interface NavSubItem {
-    name: string;
-    href: string;
-    icon: any;
-  }
-  interface NavItem {
-    name: string;
-    href?: string;
-    icon: any;
-    badge?: number | null;
-    badgeColor?: string;
-    subItems?: NavSubItem[];
-  }
+  // Grouped, clean editorial navigation
+  const navGroups: NavGroup[] = [];
 
-  const navigation: NavItem[] = [];
-
-  // 1. Dashboard
-  if (role !== 'SUBSCRIBER') {
-    navigation.push({ name: 'Dashboard', href: '/admin', icon: LayoutDashboard });
-  }
-
-  // 2. Categories Group, Reorder & Special Topics
-  if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
-    navigation.push(
-      { name: 'Breaking Ticker', href: '/admin/breaking-news', icon: Sparkles },
-      { name: 'Reorder', href: '/admin/reorder', icon: ArrowUpDown },
-      {
-        name: 'Categories',
-        icon: FolderKanban,
-        subItems: [
-          { name: 'Categories', href: '/admin/categories', icon: FolderKanban },
-          { name: 'Navbar Menu', href: '/admin/navbar-menu', icon: Globe },
-        ],
-      }
-    );
-  }
-
-  // 3. Posts
-  if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR', 'REPORTER', 'CONTRIBUTOR'].includes(role)) {
-    navigation.push({
-      name: 'Posts',
+  const deskItems: NavItem[] = [
+    { name: 'ড্যাশবোর্ড', href: '/admin', icon: LayoutDashboard },
+  ];
+  if (canCreatePost) {
+    deskItems.push({
+      name: 'সব পোস্ট',
       href: '/admin/news',
       icon: Newspaper,
       badge: counts.draftNews > 0 ? counts.draftNews : null,
-      badgeColor: 'bg-amber-500 text-white',
+      badgeTone: 'amber',
+    });
+  }
+  if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
+    deskItems.push(
+      { name: 'ব্রেকিং নিউজ', href: '/admin/breaking-news', icon: Radio },
+      { name: 'হোমপেজ রি-অর্ডার', href: '/admin/reorder', icon: ArrowUpDown }
+    );
+  }
+  navGroups.push({ label: 'সংবাদ ডেস্ক', items: deskItems });
+
+  if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
+    navGroups.push({
+      label: 'কনটেন্ট ও মিডিয়া',
+      items: [
+        { name: 'ক্যাটাগরি', href: '/admin/categories', icon: FolderKanban },
+        { name: 'ন্যাভবার মেনু', href: '/admin/navbar-menu', icon: Globe },
+        { name: 'ফটো গ্যালারি', href: '/admin/photos', icon: ImageIcon },
+        { name: 'ভিডিও গ্যালারি', href: '/admin/videos', icon: Video },
+        { name: 'নামাজের সময়সূচি', href: '/admin/prayer-times', icon: Clock },
+      ],
     });
   }
 
-  // 4. Media & Prayer Times
-  if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
-    navigation.push(
-      { name: 'Photo Gallery', href: '/admin/photos', icon: ImageIcon },
-      { name: 'Video Gallery', href: '/admin/videos', icon: Video },
-      { name: 'Prayer Times', href: '/admin/prayer-times', icon: Clock }
-    );
-  }
-
-  // 5. Advertisements & Sidebar Widgets
+  const opsItems: NavItem[] = [];
   if (['SUPER_ADMIN', 'ADMIN', 'ADVERTISEMENT_MANAGER', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
-    navigation.push({ name: 'Advertisements', href: '/admin/advertisements', icon: Megaphone });
+    opsItems.push({ name: 'বিজ্ঞাপন', href: '/admin/advertisements', icon: Megaphone });
   }
-
-  // 6. Comments & Job Applications
   if (['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(role)) {
-    navigation.push(
+    opsItems.push(
       {
-        name: 'Comments',
+        name: 'মন্তব্য',
         href: '/admin/comments',
         icon: MessageSquare,
         badge: counts.pendingComments > 0 ? counts.pendingComments : null,
-        badgeColor: 'bg-rose-500 text-white animate-pulse',
+        badgeTone: 'rose',
       },
-      { name: 'Job Applications', href: '/admin/job-applications', icon: Briefcase }
+      { name: 'চাকরির আবেদন', href: '/admin/job-applications', icon: Briefcase }
     );
   }
-
-  // 7. Users & Roles
   if (['SUPER_ADMIN', 'ADMIN'].includes(role)) {
-    navigation.push({ name: 'Users', href: '/admin/users', icon: Users });
+    opsItems.push({ name: 'টিম ও ইউজার', href: '/admin/users', icon: Users });
+  }
+  if (opsItems.length > 0) {
+    navGroups.push({ label: 'ম্যানেজমেন্ট', items: opsItems });
   }
 
-  const handleLogout = () => {
-    signOut({ callbackUrl: '/admin/login' });
+  const allNavItems = navGroups.flatMap((g) => g.items);
+  const activeItem = allNavItems.find((item) =>
+    item.href === '/admin'
+      ? pathname === '/admin'
+      : pathname === item.href || pathname?.startsWith(item.href + '/')
+  );
+
+  let activeTitle = activeItem?.name || 'অ্যাডমিন প্যানেল';
+  if (pathname === '/admin/news/new') activeTitle = 'নতুন পোস্ট লিখুন';
+  else if (pathname?.includes('/edit')) activeTitle = 'পোস্ট এডিট করুন';
+
+  const roleLabel = (() => {
+    switch (role) {
+      case 'SUPER_ADMIN': return 'Super Admin';
+      case 'ADMIN': return 'Admin';
+      case 'EDITOR': return 'Editor';
+      case 'SUB_EDITOR': return 'Sub-Editor';
+      case 'REPORTER': return 'Reporter';
+      case 'CONTRIBUTOR': return 'Contributor';
+      case 'ADVERTISEMENT_MANAGER': return 'Ad Manager';
+      default: return 'Staff';
+    }
+  })();
+
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = quickSearch.trim();
+    if (!q) return;
+    router.push(`/admin/news?q=${encodeURIComponent(q)}`);
+    setQuickSearch('');
   };
 
-  // Get active breadcrumb title
-  let activeTitle = 'Admin Panel';
-  for (const item of navigation) {
-    if (item.href && (pathname === item.href || (item.href !== '/admin' && pathname?.startsWith(item.href)))) {
-      activeTitle = item.name;
-      break;
-    }
-    if (item.subItems) {
-      const sub = item.subItems.find(s => pathname === s.href || pathname?.startsWith(s.href));
-      if (sub) {
-        activeTitle = `${item.name} › ${sub.name}`;
-        break;
-      }
-    }
-  }
-
   return (
-    <div className="admin-portal min-h-screen bg-slate-100/60 flex font-sans antialiased text-slate-800">
-      {/* Mobile Sidebar overlay */}
+    <div className="admin-portal min-h-screen bg-[#f8fafc] flex text-slate-900">
+      {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
-        <div 
-          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs lg:hidden transition-opacity"
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar Container */}
-      <aside 
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col justify-between border-r border-slate-800 shadow-xl overflow-y-auto overflow-x-hidden transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+      {/* Clean Light Editorial Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-[248px] bg-white border-r border-slate-200 flex flex-col justify-between transform transition-transform duration-200 ease-out lg:static lg:translate-x-0 shrink-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div>
-          {/* Brand Logo Header */}
-          <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-900 overflow-hidden">
-            <Link href="/admin" className="flex items-center gap-2.5 group min-w-0 flex-1">
-              <div className="w-9 h-9 bg-white p-1 flex items-center justify-center shadow-md shadow-blue-600/30 shrink-0 overflow-hidden">
-                <img
-                  src="/favicon.png"
-                  alt="NEWSphere"
-                  width={28}
-                  height={28}
-                  className="w-7 h-7 object-contain block"
-                />
-              </div>
-              <div className="flex flex-col min-w-0 overflow-hidden">
-                <span className="text-[15px] font-extrabold text-white tracking-tight leading-tight group-hover:text-blue-400 transition-colors truncate">
+        <div className="flex flex-col min-h-0 flex-1">
+          {/* Brand Header */}
+          <div className="h-14 flex items-center justify-between px-4 border-b border-slate-200 shrink-0">
+            <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/favicon.png"
+                alt="NEWSphere"
+                width={26}
+                height={26}
+                className="w-[26px] h-[26px] object-contain shrink-0"
+              />
+              <div className="flex items-baseline gap-1.5 min-w-0">
+                <span className="text-[15px] font-bold tracking-tight text-[#031662] truncate">
                   NEWSphere
                 </span>
-                <span className="text-[11px] text-blue-400 font-mono tracking-wider font-bold uppercase truncate">
-                  Admin Panel
+                <span className="text-[11px] font-semibold text-slate-400">
+                  Desk
                 </span>
               </div>
             </Link>
-            <button 
-              className="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" 
+            <button
+              type="button"
+              className="lg:hidden text-slate-500 hover:text-slate-900 p-1 rounded-md hover:bg-slate-100"
               onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
             >
               <X size={18} />
             </button>
           </div>
 
-          {/* Navigation Section */}
-          <div className="px-3.5 pt-5 pb-2">
-            <div className="px-3 mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-extrabold text-slate-300 uppercase tracking-wider font-mono">
-                Main Menu
-              </span>
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+          {/* Primary Create Post CTA */}
+          {canCreatePost && (
+            <div className="px-3.5 pt-3.5 pb-1">
+              <Link
+                href="/admin/news/new"
+                onClick={() => setSidebarOpen(false)}
+                className="w-full flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold py-2 px-3 rounded-lg transition-colors"
+              >
+                <Plus size={15} strokeWidth={2.4} />
+                <span>নতুন পোস্ট লিখুন</span>
+              </Link>
             </div>
-            <nav className="space-y-1.5">
-              {navigation.map((item) => {
-                const Icon = item.icon;
+          )}
 
-                if (item.subItems) {
-                  const isAnySubActive = item.subItems.some(s => pathname === s.href || pathname?.startsWith(s.href));
-                  return (
-                    <div key={item.name} className="space-y-1">
-                      <div className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-extrabold select-none ${
-                        isAnySubActive ? 'bg-slate-800 text-blue-400' : 'text-slate-300'
-                      }`}>
-                        <div className="flex items-center gap-3">
-                          <Icon size={18} className={isAnySubActive ? 'text-blue-400' : 'text-slate-400'} />
-                          <span>{item.name}</span>
+          {/* Grouped Navigation */}
+          <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+            {navGroups.map((group) => (
+              <div key={group.label} className="space-y-1">
+                <div className="px-2.5 text-[11px] font-semibold text-slate-400 tracking-wide">
+                  {group.label}
+                </div>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active =
+                      item.href === '/admin'
+                        ? pathname === '/admin'
+                        : pathname === item.href || pathname?.startsWith(item.href + '/');
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`relative flex items-center justify-between px-2.5 py-2 rounded-lg text-[13.5px] transition-colors ${
+                          active
+                            ? 'bg-[#031662]/[0.07] text-[#031662] font-semibold'
+                            : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 font-medium'
+                        }`}
+                      >
+                        {active && (
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#0693FF]" />
+                        )}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            size={16}
+                            strokeWidth={active ? 2.2 : 1.8}
+                            className={active ? 'text-[#031662] shrink-0' : 'text-slate-400 shrink-0'}
+                          />
+                          <span className="truncate">{item.name}</span>
                         </div>
-                        <ChevronRight size={14} className={`transform transition ${isAnySubActive ? 'rotate-90 text-blue-400' : 'text-slate-500'}`} />
-                      </div>
 
-                      <div className="pl-4 space-y-1 border-l border-slate-800 ml-5">
-                        {item.subItems.map((sub) => {
-                          const subActive = pathname === sub.href || (pathname ? pathname.startsWith(sub.href) : false);
-                          const SubIcon = sub.icon;
-                          return (
-                            <Link
-                              key={sub.name}
-                              href={sub.href}
-                              className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold transition-all ${
-                                subActive
-                                  ? 'bg-blue-600 text-white font-black shadow-xs'
-                                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                              }`}
-                              onClick={() => setSidebarOpen(false)}
-                            >
-                              <div className="flex items-center gap-2">
-                                <SubIcon size={14} className={subActive ? 'text-white' : 'text-slate-400'} />
-                                <span>{sub.name}</span>
-                              </div>
-                              {subActive && <ChevronRight size={13} className="text-white" />}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                }
-
-                const active = item.href ? (pathname === item.href || (item.href !== '/admin' && pathname?.startsWith(item.href))) : false;
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href || '#'}
-                    className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200 group relative ${
-                      active 
-                        ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-extrabold' 
-                        : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                    }`}
-                    onClick={() => setSidebarOpen(false)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon size={18} className={active ? 'text-white' : 'text-slate-400 group-hover:text-blue-400 transition-colors'} />
-                      <span>{item.name}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {item.badge != null && (
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${item.badgeColor || 'bg-blue-500 text-white'}`}>
-                          {item.badge}
-                        </span>
-                      )}
-                      {active && (
-                        <>
-                          <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
-                          <ChevronRight size={15} className="text-white" />
-                        </>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+                        {item.badge != null && (
+                          <span
+                            className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums ${
+                              item.badgeTone === 'rose'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200/80'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
         </div>
 
-
-        {/* User Profile Card & Signout Footer */}
-        <div className="p-4 border-t border-slate-800 bg-slate-900 space-y-3">
-          <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-800 border border-slate-700/80 shadow-xs">
-            <div className="relative">
-              <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-sm shadow-xs">
-                {session?.user?.name ? session.user.name.charAt(0).toUpperCase() : <UserIcon size={18} />}
+        {/* Clean Minimal User Footer */}
+        <div className="p-3 border-t border-slate-200 bg-slate-50/60 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#031662] text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                {session?.user?.name ? session.user.name.charAt(0).toUpperCase() : <UserIcon size={15} />}
               </div>
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-900"></span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-extrabold text-white truncate">
-                {session?.user?.name || 'Admin'}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-blue-300 font-bold">
-                <ShieldCheck size={12} className="shrink-0 text-blue-400" />
-                <span className="truncate">
-                  {(() => {
-                    const r = (session?.user as any)?.role;
-                    if (r === 'SUPER_ADMIN') return 'Super Admin';
-                    if (r === 'ADMIN') return 'Administrator';
-                    if (r === 'EDITOR') return 'Editor';
-                    if (r === 'SUB_EDITOR') return 'Sub Editor';
-                    if (r === 'REPORTER') return 'Reporter';
-                    if (r === 'CONTRIBUTOR') return 'Contributor';
-                    if (r === 'ADVERTISEMENT_MANAGER') return 'Ad Manager';
-                    if (r === 'SUBSCRIBER') return 'Subscriber';
-                    return 'Reporter';
-                  })()}
-                </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-slate-900 truncate leading-tight">
+                  {session?.user?.name || 'Admin'}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate leading-tight mt-0.5">
+                  {roleLabel}
+                </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => signOut({ callbackUrl: '/admin/login' })}
+              title="লগ আউট"
+              aria-label="লগ আউট"
+              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut size={16} />
+            </button>
           </div>
-
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 text-xs font-bold py-2.5 rounded-xl transition duration-200"
-          >
-            <LogOut size={14} />
-            <span>Log out</span>
-          </button>
         </div>
       </aside>
 
-      {/* Main content area */}
+      {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header bar */}
-        <header className="h-16 bg-white border-b border-slate-200/90 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 shadow-2xs">
-          <div className="flex items-center gap-3">
-            <button 
-              className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition focus:outline-none border border-slate-200" 
+        {/* Crisp Sticky Top Header */}
+        <header className="h-14 bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-6 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
             >
               <Menu size={18} />
             </button>
-            
-            {/* Breadcrumb Path */}
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700">
-              <Link href="/admin" className="text-slate-400 hover:text-slate-700 transition flex items-center gap-1">
-                <Home size={14} />
-                <span className="hidden sm:inline">Home</span>
+
+            <div className="flex items-center gap-1.5 text-[13px] min-w-0">
+              <Link href="/admin" className="text-slate-400 hover:text-slate-700 hidden sm:inline">
+                ডেস্ক
               </Link>
-              <ChevronRight size={13} className="text-slate-300" />
-              <span className="text-slate-900 font-extrabold">{activeTitle}</span>
+              <ChevronRight size={13} className="text-slate-300 hidden sm:inline shrink-0" />
+              <span className="font-semibold text-slate-900 truncate">{activeTitle}</span>
             </div>
           </div>
 
-          {/* Right Action Icons & User Info */}
-          <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
-            {/* Quick News Creation Shortcut */}
-            {['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR', 'REPORTER', 'CONTRIBUTOR'].includes(role) && (
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Instant Post Search */}
+            <form onSubmit={handleQuickSearch} className="hidden md:flex items-center relative">
+              <Search size={14} className="absolute left-2.5 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={quickSearch}
+                onChange={(e) => setQuickSearch(e.target.value)}
+                placeholder="পোস্ট খুঁজুন..."
+                className="w-48 lg:w-64 pl-8 pr-3 py-1.5 text-[13px] bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF] transition"
+              />
+            </form>
+
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <span className="hidden sm:inline">লাইভ ওয়েবসাইট</span>
+              <span className="sm:hidden">সাইট</span>
+              <ExternalLink size={13} className="text-slate-400" />
+            </Link>
+
+            {canCreatePost && pathname !== '/admin/news/new' && (
               <Link
                 href="/admin/news/new"
-                className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm shadow-blue-600/20 border border-blue-500/30 transition duration-200"
+                className="inline-flex items-center gap-1 bg-[#031662] hover:bg-[#0693FF] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
               >
-                <PlusCircle size={15} />
-                <span className="hidden sm:inline">Add New Post</span>
+                <Plus size={14} strokeWidth={2.4} />
+                <span className="hidden sm:inline">নতুন পোস্ট</span>
               </Link>
             )}
-
-            {/* Live Status Badge */}
-            <div className="hidden xl:flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-xl border border-emerald-200/80 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>System Live</span>
-            </div>
-
-            {/* View Live Site Link */}
-            <Link 
-              href="/" 
-              target="_blank" 
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 px-3 py-2 rounded-xl shadow-2xs transition duration-200"
-            >
-              <Globe size={14} className="text-teal-600" />
-              <span className="hidden md:inline">Visit Site</span>
-              <ExternalLink size={12} className="text-slate-400" />
-            </Link>
           </div>
         </header>
 
-        {/* Dashboard Pages Scroll Container */}
-        <main className={`flex-1 overflow-y-auto ${pathname.startsWith('/admin/news') ? 'p-3 sm:p-4 lg:p-5 pr-1 sm:pr-1 lg:pr-1 bg-[#f0f0f1]' : 'p-4 sm:p-6 lg:p-8'}`}>
+        {/* Workspace Content */}
+        <main
+          className={`flex-1 overflow-y-auto ${
+            pathname.startsWith('/admin/news')
+              ? 'p-3 sm:p-5 bg-[#f8fafc]'
+              : 'p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto'
+          }`}
+        >
           {children}
         </main>
       </div>
     </div>
   );
 }
-

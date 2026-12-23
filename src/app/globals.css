@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
 
 @font-face {
   font-family: 'Bangla';
@@ -294,94 +294,42 @@ h5 {
   animation-play-state: paused;
 }
 
-/* Admin Portal Typography Scope - Universal Bangla Font & Full Scaling Reset */
-.admin-portal, 
-.admin-portal *, 
-.admin-portal input, 
-.admin-portal select, 
-.admin-portal textarea, 
+/* Admin Portal Editorial Typography Scope - Clean Modern Newsroom CMS */
+.admin-portal,
+.admin-portal input,
+.admin-portal select,
+.admin-portal textarea,
 .admin-portal button,
 .admin-portal table,
 .admin-portal th,
 .admin-portal td,
-.admin-portal label,
-.admin-portal span,
-.admin-portal p,
-.admin-portal a {
-  font-family: Bangla, sans-serif !important;
+.admin-portal label {
+  font-family: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif !important;
 }
 
 .admin-portal {
-  font-size: 17px !important;
+  font-size: 14px;
   line-height: 1.5;
+  color: #0f172a;
+  background-color: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Comprehensive font size scaling across full admin dashboard UI */
-.admin-portal .text-\[10px\],
-.admin-portal .text-\[11px\],
-.admin-portal .text-\[12px\],
-.admin-portal .text-xs {
-  font-size: 0.9375rem !important; /* 15px */
-  line-height: 1.4 !important;
-}
-
-.admin-portal .text-\[13px\],
-.admin-portal .text-\[14px\],
-.admin-portal .text-sm {
-  font-size: 1.0625rem !important; /* 17px */
-  line-height: 1.5 !important;
-}
-
-.admin-portal .text-base {
-  font-size: 1.1875rem !important; /* 19px */
-  line-height: 1.5 !important;
-}
-
-.admin-portal .text-lg {
-  font-size: 1.3125rem !important; /* 21px */
-  line-height: 1.4 !important;
-}
-
-.admin-portal .text-xl {
-  font-size: 1.5rem !important; /* 24px */
-  line-height: 1.3 !important;
-}
-
-.admin-portal .text-2xl {
-  font-size: 1.75rem !important; /* 28px */
-  line-height: 1.3 !important;
-}
-
-.admin-portal .text-3xl {
-  font-size: 2.125rem !important; /* 34px */
-  line-height: 1.25 !important;
-}
-
-/* Form controls & Data Tables clear sizing */
-.admin-portal input, 
-.admin-portal select, 
-.admin-portal textarea, 
-.admin-portal button,
-.admin-portal td,
-.admin-portal label {
-  font-size: 1.05rem !important;
-}
-
-.admin-portal th {
-  font-size: 0.95rem !important;
-  font-weight: 700 !important;
-}
-
-.admin-portal h1, 
-.admin-portal h2, 
-.admin-portal h3, 
-.admin-portal h4, 
+.admin-portal h1,
+.admin-portal h2,
+.admin-portal h3,
+.admin-portal h4,
 .admin-portal h5,
 .admin-portal h6 {
-  font-family: 'Bangla', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif !important;
-  color: inherit !important;
-  line-height: 1.3 !important;
+  font-family: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif !important;
+  color: inherit;
+  line-height: 1.3;
   margin-bottom: 0;
+}
+
+.admin-portal .tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* E-Paper Ultra-Sharp HD Image Rendering */
