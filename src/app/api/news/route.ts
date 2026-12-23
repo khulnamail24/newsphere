@@ -60,6 +60,8 @@ export async function GET(req: Request) {
     }
     if (status) {
       where.status = status;
+    } else {
+      where.status = { not: 'TRASHED' };
     }
     if (query) {
       where.OR = [
@@ -87,6 +89,8 @@ export async function GET(req: Request) {
     }
     if (status) {
       mongoMatch.status = status;
+    } else {
+      mongoMatch.status = { $ne: 'TRASHED' };
     }
     if (query) {
       const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -104,10 +108,12 @@ export async function GET(req: Request) {
       mongoMatch.$and = andClauses;
     }
 
-    const [total, publishedCount, draftCount, rawItems, allCategories, allUsers] = await Promise.all([
+    const [total, allCount, publishedCount, draftCount, trashCount, rawItems, allCategories, allUsers] = await Promise.all([
       prisma.news.count({ where }),
+      prisma.news.count({ where: { ...authorFilter, status: { not: 'TRASHED' } } }),
       prisma.news.count({ where: { ...authorFilter, status: 'PUBLISHED' } }),
       prisma.news.count({ where: { ...authorFilter, status: 'DRAFT' } }),
+      prisma.news.count({ where: { ...authorFilter, status: 'TRASHED' } }),
       findNewsLight({
         match: mongoMatch,
         sort: { createdAt: -1, publishedAt: -1 },
@@ -128,7 +134,7 @@ export async function GET(req: Request) {
       author: userMap.get(item.authorId) || { name: 'NEWSphere ডেস্ক', email: '' },
     }));
 
-    return NextResponse.json({ items, total, publishedCount, draftCount, page, limit });
+    return NextResponse.json({ items, total, allCount, publishedCount, draftCount, trashCount, page, limit });
   } catch (error) {
     console.error('Fetch news API error:', error);
     return NextResponse.json(
@@ -363,9 +369,10 @@ export async function DELETE(req: Request) {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { ids, deleteAll, categoryId, status, query } = body as {
+    const { ids, deleteAll, emptyTrash, categoryId, status, query } = body as {
       ids?: string[];
       deleteAll?: boolean;
+      emptyTrash?: boolean;
       categoryId?: string;
       status?: string;
       query?: string;
@@ -373,7 +380,12 @@ export async function DELETE(req: Request) {
 
     const where: any = {};
 
-    if (deleteAll) {
+    if (emptyTrash) {
+      where.status = 'TRASHED';
+      if (userRole === 'REPORTER') {
+        where.authorId = (session.user as any).id;
+      }
+    } else if (deleteAll) {
       if (categoryId) {
         where.OR = [{ categoryId }, { subCategoryId: categoryId }];
       }
@@ -442,9 +454,11 @@ export async function DELETE(req: Request) {
     }
 
     revalidateTag('breaking-news');
-        revalidateTag('site-version');
-        revalidatePath('/', 'layout');
+    revalidateTag('site-version');
+    revalidatePath('/', 'layout');
     revalidatePath('/');
+    revalidatePath('/[category]', 'page');
+    revalidatePath('/[category]/[slugAndId]', 'page');
     return NextResponse.json({ deletedCount: result.count });
   } catch (error) {
     console.error('Bulk delete news API error:', error);

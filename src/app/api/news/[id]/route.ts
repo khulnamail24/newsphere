@@ -413,6 +413,8 @@ export async function DELETE(
       revalidateTag('site-version');
       revalidatePath('/', 'layout');
       revalidatePath('/');
+      revalidatePath('/[category]', 'page');
+      revalidatePath('/[category]/[slugAndId]', 'page');
       const cat = await prisma.category.findUnique({ where: { id: existingNews.categoryId } });
       if (cat) {
         revalidatePath(`/${cat.slug}`);
@@ -449,11 +451,7 @@ export async function PATCH(
     }
 
     const userRole = (session.user as any).role || 'REPORTER';
-    const canPublish = ['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(userRole);
-    if (!canPublish) {
-      return NextResponse.json({ error: 'সংবাদের স্ট্যাটাস পরিবর্তনের অনুমতি নেই।' }, { status: 403 });
-    }
-
+    const canPublish = ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(userRole);
     const { id } = params;
     const body = await req.json();
     const { status, title, subtitle, categoryId, authorTitle } = body;
@@ -464,10 +462,15 @@ export async function PATCH(
 
     const existingNews = await prisma.news.findUnique({
       where: { id },
-      select: { id: true, status: true, publishedAt: true, categoryId: true },
+      select: { id: true, authorId: true, status: true, publishedAt: true, categoryId: true },
     });
     if (!existingNews) {
       return NextResponse.json({ error: 'সংবাদটি পাওয়া যায়নি।' }, { status: 404 });
+    }
+
+    const isOwnPost = existingNews.authorId === (session.user as any).id;
+    if (!canPublish && !(userRole === 'REPORTER' && isOwnPost && status === 'TRASHED')) {
+      return NextResponse.json({ error: 'সংবাদের স্ট্যাটাস পরিবর্তনের অনুমতি নেই।' }, { status: 403 });
     }
 
     const updateData: Record<string, any> = {};
@@ -508,6 +511,32 @@ export async function PATCH(
         updatedAt: true,
       },
     });
+
+    // If moved to TRASHED, immediately strip from Top News / Reorder / Special Topics
+    if (status === 'TRASHED') {
+      try {
+        const topics = await prisma.specialTopic.findMany({
+          select: { id: true, newsIds: true },
+        });
+        for (const topic of topics) {
+          if (!topic.newsIds || topic.id === 'custom_breaking_ticker') continue;
+          try {
+            const parsed = JSON.parse(topic.newsIds);
+            if (Array.isArray(parsed) && parsed.includes(id)) {
+              const cleaned = parsed.filter((nid: string) => nid !== id);
+              await prisma.specialTopic.update({
+                where: { id: topic.id },
+                data: { newsIds: JSON.stringify(cleaned) },
+              });
+            }
+          } catch {
+            // ignore non-JSON
+          }
+        }
+      } catch (err) {
+        console.error('Cleanup specialTopic refs on trash error:', err);
+      }
+    }
 
     try {
       revalidateTag('breaking-news');

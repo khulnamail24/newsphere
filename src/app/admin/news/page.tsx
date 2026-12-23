@@ -62,8 +62,10 @@ export default function NewsManagementList() {
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const [allCount, setAllCount] = useState(0);
   const [publishedCount, setPublishedCount] = useState(0);
   const [draftCount, setDraftCount] = useState(0);
+  const [trashCount, setTrashCount] = useState(0);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
@@ -76,6 +78,19 @@ export default function NewsManagementList() {
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
   const [topNewsIds, setTopNewsIds] = useState<string[]>([]);
   const [topActionId, setTopActionId] = useState<string | null>(null);
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{
+    message: string;
+    tone: 'success' | 'error';
+    undoId?: string;
+    undoStatus?: string;
+  } | null>(null);
+  const [confirmModal, setConfirmModal] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   // Quick Edit Modal State
   const [quickEditItem, setQuickEditItem] = useState<NewsItem | null>(null);
@@ -135,8 +150,10 @@ export default function NewsManagementList() {
       if (res.ok) {
         setNews(data.items || []);
         setTotal(data.total || 0);
+        setAllCount(data.allCount ?? data.total ?? 0);
         setPublishedCount(data.publishedCount || 0);
         setDraftCount(data.draftCount || 0);
+        setTrashCount(data.trashCount || 0);
       } else {
         console.error('API return error:', data.error);
         setNews([]);
@@ -199,82 +216,223 @@ export default function NewsManagementList() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('আপনি কি নিশ্চিত যে পোস্টটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+  // Move single post to Trash (instant, reversible via Undo or Trash tab)
+  const handleMoveToTrash = async (item: NewsItem) => {
+    setBusyRowId(item.id);
+    setActionNotice(null);
     try {
-      const res = await fetch(`/api/news/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/news/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'TRASHED' }),
+      });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        fetchNewsList();
+        await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
+        setActionNotice({
+          message: 'পোস্টটি Trash-এ পাঠানো হয়েছে।',
+          tone: 'success',
+          undoId: item.id,
+          undoStatus: item.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
+        });
       } else {
-        const err = await res.json();
-        alert(err.error || 'পোস্ট ডিলিট করতে ব্যর্থ হয়েছে।');
+        setActionNotice({
+          message: data.error || 'পোস্টটি Trash-এ পাঠানো যায়নি।',
+          tone: 'error',
+        });
       }
-    } catch (err) {
-      alert('একটি সমস্যা ঘটেছে।');
+    } catch {
+      setActionNotice({ message: 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।', tone: 'error' });
+    } finally {
+      setBusyRowId(null);
     }
   };
 
-  const handleBulkDelete = async (deleteAllAcrossPages = false) => {
+  // Restore post from Trash
+  const handleRestore = async (id: string, restoreStatus: 'PUBLISHED' | 'DRAFT' = 'PUBLISHED') => {
+    setBusyRowId(id);
+    setActionNotice(null);
+    try {
+      const res = await fetch(`/api/news/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: restoreStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        await fetchNewsList();
+        setActionNotice({
+          message:
+            restoreStatus === 'PUBLISHED'
+              ? 'পোস্টটি সফলভাবে ফিরিয়ে এনে প্রকাশ করা হয়েছে!'
+              : 'পোস্টটি ড্রাফটে ফিরিয়ে আনা হয়েছে!',
+          tone: 'success',
+        });
+      } else {
+        setActionNotice({
+          message: data.error || 'পোস্ট ফিরিয়ে আনতে সমস্যা হয়েছে।',
+          tone: 'error',
+        });
+      }
+    } catch {
+      setActionNotice({ message: 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।', tone: 'error' });
+    } finally {
+      setBusyRowId(null);
+    }
+  };
+
+  // Permanently delete a single post (with clean in-app confirmation modal)
+  const handlePermanentDelete = (item: NewsItem) => {
+    setConfirmModal({
+      title: 'স্থায়ীভাবে মুছে ফেলবেন?',
+      message: `"${item.title}" পোস্টটি স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না।`,
+      confirmLabel: 'স্থায়ীভাবে মুছুন',
+      onConfirm: async () => {
+        setBusyRowId(item.id);
+        try {
+          const res = await fetch(`/api/news/${item.id}`, { method: 'DELETE' });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
+            setActionNotice({ message: 'পোস্টটি স্থায়ীভাবে মুছে ফেলা হয়েছে।', tone: 'success' });
+          } else {
+            setActionNotice({ message: data.error || 'পোস্ট ডিলিট করতে ব্যর্থ হয়েছে।', tone: 'error' });
+          }
+        } catch {
+          setActionNotice({ message: 'একটি সমস্যা ঘটেছে।', tone: 'error' });
+        } finally {
+          setBusyRowId(null);
+        }
+      },
+    });
+  };
+
+  // Empty entire Trash tab in one click
+  const handleEmptyTrash = () => {
+    if (trashCount === 0) return;
+    setConfirmModal({
+      title: 'Trash সম্পূর্ণ খালি করবেন?',
+      message: `Trash-এ থাকা সব ${toBn(trashCount)}টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না।`,
+      confirmLabel: 'সব মুছে ফেলুন',
+      onConfirm: async () => {
+        setBulkDeleting(true);
+        try {
+          const res = await fetch('/api/news', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emptyTrash: true }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            setSelectedIds([]);
+            setPage(1);
+            await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
+            setActionNotice({
+              message: `Trash থেকে ${toBn(data.deletedCount ?? trashCount)}টি পোস্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`,
+              tone: 'success',
+            });
+          } else {
+            setActionNotice({ message: data.error || 'Trash খালি করতে সমস্যা হয়েছে।', tone: 'error' });
+          }
+        } catch {
+          setActionNotice({ message: 'সার্ভারে সমস্যা হয়েছে।', tone: 'error' });
+        } finally {
+          setBulkDeleting(false);
+        }
+      },
+    });
+  };
+
+  const handleBulkDelete = (deleteAllAcrossPages = false) => {
     const countToDelete = deleteAllAcrossPages ? total : selectedIds.length;
     if (countToDelete === 0) {
-      alert('অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।');
+      setActionNotice({ message: 'অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।', tone: 'error' });
       return;
     }
 
-    const confirmMsg = deleteAllAcrossPages
-      ? `সতর্কতা! আপনি কি নিশ্চিত যে সব ${toBn(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না!`
-      : `নির্বাচিত ${toBn(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলতে চান?`;
-
-    if (!confirm(confirmMsg)) return;
-
-    setBulkDeleting(true);
-    try {
-      const res = await fetch('/api/news', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          deleteAllAcrossPages
-            ? {
-                deleteAll: true,
-                categoryId: categoryFilter || undefined,
-                status: statusFilter || undefined,
-                query: query || undefined,
-              }
-            : { ids: selectedIds }
-        ),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setSelectedIds([]);
-        setSelectAllMatching(false);
-        setBulkAction('');
-        if (deleteAllAcrossPages || selectedIds.length === news.length) {
-          setPage(1);
+    const isTrashView = statusFilter === 'TRASHED';
+    setConfirmModal({
+      title: isTrashView ? 'স্থায়ীভাবে ডিলিট করবেন?' : 'পোস্টগুলো ডিলিট করবেন?',
+      message: deleteAllAcrossPages
+        ? `সতর্কতা! সব ${toBn(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না!`
+        : `নির্বাচিত ${toBn(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে।`,
+      confirmLabel: 'স্থায়ীভাবে মুছুন',
+      onConfirm: async () => {
+        setBulkDeleting(true);
+        try {
+          const res = await fetch('/api/news', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(
+              deleteAllAcrossPages
+                ? {
+                    deleteAll: true,
+                    categoryId: categoryFilter || undefined,
+                    status: statusFilter || undefined,
+                    query: query || undefined,
+                  }
+                : { ids: selectedIds }
+            ),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            setSelectedIds([]);
+            setSelectAllMatching(false);
+            setBulkAction('');
+            if (deleteAllAcrossPages || selectedIds.length === news.length) {
+              setPage(1);
+            }
+            await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
+            setActionNotice({
+              message: `সফলভাবে ${toBn(data.deletedCount ?? countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`,
+              tone: 'success',
+            });
+          } else {
+            setActionNotice({ message: data.error || 'পোস্টগুলো মুছে ফেলতে ব্যর্থ হয়েছে।', tone: 'error' });
+          }
+        } catch {
+          setActionNotice({ message: 'পোস্টগুলো মুছে ফেলার সময় সমস্যা হয়েছে।', tone: 'error' });
+        } finally {
+          setBulkDeleting(false);
         }
-        await fetchNewsList();
-        alert(`সফলভাবে ${toBn(data.deletedCount ?? countToDelete)} টি পোস্ট মুছে ফেলা হয়েছে।`);
-      } else {
-        alert(data.error || 'পোস্টগুলো মুছে ফেলতে ব্যর্থ হয়েছে।');
-      }
-    } catch {
-      alert('পোস্টগুলো মুছে ফেলার সময় সমস্যা হয়েছে।');
-    } finally {
-      setBulkDeleting(false);
-    }
+      },
+    });
   };
 
   const handleBulkApply = async () => {
     if (!selectAllMatching && selectedIds.length === 0) {
-      alert('অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।');
+      setActionNotice({ message: 'অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।', tone: 'error' });
       return;
     }
     if (!bulkAction) {
-      alert('অনুগ্রহ করে একটি Bulk action নির্বাচন করুন।');
+      setActionNotice({ message: 'অনুগ্রহ করে একটি Bulk action নির্বাচন করুন।', tone: 'error' });
       return;
     }
 
-    if (bulkAction === 'trash') {
-      await handleBulkDelete(selectAllMatching);
+    if (bulkAction === 'delete_permanently') {
+      handleBulkDelete(selectAllMatching);
+    } else if (bulkAction === 'trash') {
+      setBulkDeleting(true);
+      try {
+        for (const id of selectedIds) {
+          await fetch(`/api/news/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'TRASHED' }),
+          });
+        }
+        const movedCount = selectedIds.length;
+        setSelectedIds([]);
+        setSelectAllMatching(false);
+        setBulkAction('');
+        await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
+        setActionNotice({
+          message: `${toBn(movedCount)} টি পোস্ট Trash-এ পাঠানো হয়েছে।`,
+          tone: 'success',
+        });
+      } finally {
+        setBulkDeleting(false);
+      }
     } else if (bulkAction === 'publish' || bulkAction === 'draft') {
       const newStatus = bulkAction === 'publish' ? 'PUBLISHED' : 'DRAFT';
       setBulkDeleting(true);
@@ -286,9 +444,15 @@ export default function NewsManagementList() {
             body: JSON.stringify({ status: newStatus }),
           });
         }
+        const updatedCount = selectedIds.length;
         setSelectedIds([]);
         setSelectAllMatching(false);
-        fetchNewsList();
+        setBulkAction('');
+        await fetchNewsList();
+        setActionNotice({
+          message: `${toBn(updatedCount)} টি পোস্ট আপডেট করা হয়েছে।`,
+          tone: 'success',
+        });
       } finally {
         setBulkDeleting(false);
       }
@@ -371,53 +535,119 @@ export default function NewsManagementList() {
         </div>
       </div>
 
-      {/* WordPress Status Filter Links */}
-      <div className="flex items-center gap-1.5 text-xs text-[#50575e] mb-2.5 pr-2 sm:pr-3">
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter('');
-            setPage(1);
-          }}
-          className={`${
-            statusFilter === ''
-              ? 'font-bold text-[#000000]'
-              : 'text-[#2271b1] hover:text-[#135e96]'
-          }`}
-        >
-          All <span className="text-[#50575e]">({toBn(total)})</span>
-        </button>
-        <span>|</span>
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter('PUBLISHED');
-            setPage(1);
-          }}
-          className={`${
-            statusFilter === 'PUBLISHED'
-              ? 'font-bold text-[#000000]'
-              : 'text-[#2271b1] hover:text-[#135e96]'
-          }`}
-        >
-          Published <span className="text-[#50575e]">({toBn(publishedCount)})</span>
-        </button>
-        <span>|</span>
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter('DRAFT');
-            setPage(1);
-          }}
-          className={`${
-            statusFilter === 'DRAFT'
-              ? 'font-bold text-[#000000]'
-              : 'text-[#2271b1] hover:text-[#135e96]'
-          }`}
-        >
-          Draft <span className="text-[#50575e]">({toBn(draftCount)})</span>
-        </button>
+      {/* WordPress Status Filter Links (All | Published | Draft | Trash) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 pr-2 sm:pr-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#50575e]">
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter('');
+              setPage(1);
+            }}
+            className={`cursor-pointer ${
+              statusFilter === ''
+                ? 'font-bold text-[#000000]'
+                : 'text-[#2271b1] hover:text-[#135e96]'
+            }`}
+          >
+            All <span className="text-[#50575e]">({toBn(allCount)})</span>
+          </button>
+          <span>|</span>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter('PUBLISHED');
+              setPage(1);
+            }}
+            className={`cursor-pointer ${
+              statusFilter === 'PUBLISHED'
+                ? 'font-bold text-[#000000]'
+                : 'text-[#2271b1] hover:text-[#135e96]'
+            }`}
+          >
+            Published <span className="text-[#50575e]">({toBn(publishedCount)})</span>
+          </button>
+          <span>|</span>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter('DRAFT');
+              setPage(1);
+            }}
+            className={`cursor-pointer ${
+              statusFilter === 'DRAFT'
+                ? 'font-bold text-[#000000]'
+                : 'text-[#2271b1] hover:text-[#135e96]'
+            }`}
+          >
+            Draft <span className="text-[#50575e]">({toBn(draftCount)})</span>
+          </button>
+          <span>|</span>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter('TRASHED');
+              setPage(1);
+            }}
+            className={`cursor-pointer ${
+              statusFilter === 'TRASHED'
+                ? 'font-bold text-rose-700'
+                : 'text-[#b32d2e] hover:text-rose-800'
+            }`}
+          >
+            Trash <span className="text-[#50575e]">({toBn(trashCount)})</span>
+          </button>
+        </div>
+
+        {statusFilter === 'TRASHED' && trashCount > 0 && (
+          <button
+            type="button"
+            disabled={bulkDeleting}
+            onClick={handleEmptyTrash}
+            className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold px-3 py-1 rounded-md transition cursor-pointer"
+          >
+            <Trash2 size={13} />
+            <span>Empty Trash ({toBn(trashCount)})</span>
+          </button>
+        )}
       </div>
+
+      {/* Instant Action Notice / Undo Banner */}
+      {actionNotice && (
+        <div
+          className={`mb-2.5 mr-1 sm:mr-2 px-3.5 py-2 rounded-lg border text-xs font-semibold flex flex-wrap items-center justify-between gap-2 ${
+            actionNotice.tone === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-700'
+          }`}
+        >
+          <span>{actionNotice.message}</span>
+          <div className="flex items-center gap-2">
+            {actionNotice.undoId && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleRestore(
+                    actionNotice.undoId!,
+                    (actionNotice.undoStatus as 'PUBLISHED' | 'DRAFT') || 'PUBLISHED'
+                  )
+                }
+                className="underline font-bold text-[#031662] hover:text-[#0693FF] cursor-pointer"
+              >
+                ফিরিয়ে আনুন (Undo)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActionNotice(null)}
+              className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              aria-label="Dismiss"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* WordPress Table Action Bar */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 mb-2 text-xs pr-1 sm:pr-2">
@@ -429,9 +659,20 @@ export default function NewsManagementList() {
             className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs"
           >
             <option value="">Bulk actions</option>
-            <option value="publish">Publish Selected</option>
-            <option value="draft">Move to Draft</option>
-            <option value="trash">Move to Trash</option>
+            {statusFilter === 'TRASHED' ? (
+              <>
+                <option value="publish">Restore &amp; Publish</option>
+                <option value="draft">Restore to Draft</option>
+                <option value="delete_permanently">Delete Permanently</option>
+              </>
+            ) : (
+              <>
+                <option value="publish">Publish Selected</option>
+                <option value="draft">Move to Draft</option>
+                <option value="trash">Move to Trash</option>
+                <option value="delete_permanently">Delete Permanently</option>
+              </>
+            )}
           </select>
           <button
             type="button"
@@ -441,7 +682,7 @@ export default function NewsManagementList() {
             Apply
           </button>
 
-          <select className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
+          <select className="hidden md:inline-block border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
             <option value="">All dates</option>
           </select>
 
@@ -451,7 +692,7 @@ export default function NewsManagementList() {
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs"
+            className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-1.5 md:py-0.5 outline-none text-xs flex-1 sm:flex-none"
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
@@ -461,7 +702,7 @@ export default function NewsManagementList() {
             ))}
           </select>
 
-          <select className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
+          <select className="hidden md:inline-block border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
             <option value="">All formats</option>
           </select>
 
@@ -590,8 +831,202 @@ export default function NewsManagementList() {
         </div>
       )}
 
-      {/* WordPress Main Table */}
-      <div className="bg-white border border-[#c3c4c7] shadow-2xs rounded-[2px] overflow-hidden w-full border-r-0 rounded-r-none">
+      {/* Mobile Post Cards (Zero horizontal scroll, all actions touch-ready) */}
+      <div className="md:hidden space-y-2.5">
+        <div className="flex items-center justify-between px-1 text-xs text-slate-600">
+          <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={selectedIds.length === news.length && news.length > 0}
+              onChange={toggleSelectAll}
+              className="w-4 h-4 rounded border-slate-300"
+            />
+            <span>সব সিলেক্ট করুন</span>
+          </label>
+          <span>মোট {toBn(total)}টি পোস্ট</span>
+        </div>
+
+        {loading ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
+            পোস্ট লোড হচ্ছে...
+          </div>
+        ) : news.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
+            কোনো পোস্ট পাওয়া যায়নি।
+          </div>
+        ) : (
+          news.map((item) => {
+            const isChecked = selectedIds.includes(item.id);
+            const categoriesText = [item.category?.name, item.subCategory?.name]
+              .filter(Boolean)
+              .join(', ');
+            const formatted = formatWPDate(item.publishedAt || item.createdAt);
+            const topIdx = topNewsIds.indexOf(item.id);
+            const isLead = topIdx === 0;
+            const isTop = topIdx >= 0;
+            const isBusy = topActionId === item.id;
+
+            return (
+              <div
+                key={`mob-post-${item.id}`}
+                className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 shadow-2xs"
+              >
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => toggleSelectOne(item.id)}
+                    className="w-4 h-4 mt-1 rounded border-slate-300 shrink-0"
+                  />
+
+                  <div className="w-16 h-11 bg-slate-100 border border-slate-200 shrink-0 overflow-hidden">
+                    {item.featuredImage ? (
+                      <img
+                        src={item.featuredImage}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400 text-[10px]">
+                        No Img
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/admin/news/${item.id}/edit`}
+                      className="text-[14px] font-bold text-slate-900 leading-snug line-clamp-2 block"
+                    >
+                      {item.title}
+                    </Link>
+
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
+                      {isLead && (
+                        <span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
+                          ⭐ লিড #১
+                        </span>
+                      )}
+                      {!isLead && isTop && (
+                        <span className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-bold">
+                          📌 টপ #{toBn(topIdx + 1)}
+                        </span>
+                      )}
+                      <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                        {categoriesText || 'Uncategorized'}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          item.status === 'PUBLISHED' ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {item.status === 'PUBLISHED' ? '● প্রকাশিত' : '● ড্রাফট'}
+                      </span>
+                      <span className="text-slate-400">{formatted.date}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Touch-Friendly Mobile Action Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                  {statusFilter === 'TRASHED' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyRowId === item.id}
+                        onClick={() => handleRestore(item.id, 'PUBLISHED')}
+                        className="inline-flex items-center gap-1 bg-emerald-600 text-white text-[12px] font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50"
+                      >
+                        <span>ফিরিয়ে আনুন</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyRowId === item.id}
+                        onClick={() => handleRestore(item.id, 'DRAFT')}
+                        className="inline-flex items-center gap-1 bg-slate-100 text-slate-800 border border-slate-200 text-[12px] font-medium px-2.5 py-1.5 rounded-lg disabled:opacity-50"
+                      >
+                        <span>ড্রাফটে নিন</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyRowId === item.id}
+                        onClick={() => handlePermanentDelete(item)}
+                        className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg disabled:opacity-50"
+                      >
+                        <Trash2 size={12} />
+                        <span>স্থায়ীভাবে মুছুন</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href={`/admin/news/${item.id}/edit`}
+                        className="inline-flex items-center gap-1 bg-[#031662] text-white text-[12px] font-semibold px-3 py-1.5 rounded-lg"
+                      >
+                        <Pencil size={12} />
+                        <span>এডিট</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenQuickEdit(item)}
+                        className="inline-flex items-center gap-1 bg-slate-100 text-slate-800 border border-slate-200 text-[12px] font-medium px-2.5 py-1.5 rounded-lg"
+                      >
+                        <span>Quick Edit</span>
+                      </button>
+                      {item.status === 'PUBLISHED' && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleTopAction(item, isTop ? 'untop' : 'top')}
+                            className={`text-[12px] font-semibold px-2.5 py-1.5 rounded-lg border disabled:opacity-50 ${
+                              isTop
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                            }`}
+                          >
+                            {isBusy ? '...' : isTop ? 'Untop' : '📌 Top'}
+                          </button>
+                          {!isLead && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleTopAction(item, 'make_lead')}
+                              className="text-[12px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 disabled:opacity-50"
+                            >
+                              ⭐ লিড
+                            </button>
+                          )}
+                          <Link
+                            href={`/${item.category?.slug || 'news'}/${item.id}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-600 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg"
+                          >
+                            <ExternalLink size={12} />
+                            <span>দেখুন</span>
+                          </Link>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busyRowId === item.id}
+                        onClick={() => handleMoveToTrash(item)}
+                        className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg disabled:opacity-50"
+                      >
+                        <Trash2 size={12} />
+                        <span>{busyRowId === item.id ? '...' : 'Trash'}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop WordPress Main Table */}
+      <div className="hidden md:block bg-white border border-[#c3c4c7] shadow-2xs rounded-[2px] overflow-hidden w-full border-r-0 rounded-r-none">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs text-[#2c3338] min-w-[760px]">
             <thead>
@@ -688,69 +1123,103 @@ export default function NewsManagementList() {
 
                               {/* WordPress Row Action Links (always visible and clickable) */}
                               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#a7aaad] pt-0.5">
-                                <Link
-                                  href={`/admin/news/${item.id}/edit`}
-                                  className="text-[#2271b1] hover:text-[#135e96]"
-                                >
-                                  Edit
-                                </Link>
-                                <span>|</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenQuickEdit(item)}
-                                  className="text-[#2271b1] hover:text-[#135e96]"
-                                >
-                                  Quick Edit
-                                </button>
-                                <span>|</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(item.id)}
-                                  className="text-[#b32d2e] hover:text-[#8a2424]"
-                                >
-                                  Trash
-                                </button>
-                                <span>|</span>
-                                <Link
-                                  href={`/${item.category?.slug || 'news'}/${item.id}`}
-                                  target="_blank"
-                                  className="text-[#2271b1] hover:text-[#135e96]"
-                                >
-                                  View
-                                </Link>
-                                {item.status === 'PUBLISHED' && (
+                                {statusFilter === 'TRASHED' ? (
                                   <>
+                                    <button
+                                      type="button"
+                                      disabled={busyRowId === item.id}
+                                      onClick={() => handleRestore(item.id, 'PUBLISHED')}
+                                      className="text-emerald-700 hover:underline font-semibold cursor-pointer disabled:opacity-50"
+                                    >
+                                      {busyRowId === item.id ? '...' : 'Restore (প্রকাশ করুন)'}
+                                    </button>
                                     <span>|</span>
-                                    {isTop ? (
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => handleTopAction(item, 'untop')}
-                                        className="text-red-600 font-bold hover:underline disabled:opacity-50"
-                                      >
-                                        {isBusy ? '...' : '✕ Untop'}
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => handleTopAction(item, 'top')}
-                                        className="text-[#031662] font-bold hover:underline disabled:opacity-50"
-                                      >
-                                        {isBusy ? '...' : '📌 Top করুন'}
-                                      </button>
-                                    )}
-                                    {!isLead && (
+                                    <button
+                                      type="button"
+                                      disabled={busyRowId === item.id}
+                                      onClick={() => handleRestore(item.id, 'DRAFT')}
+                                      className="text-[#2271b1] hover:underline cursor-pointer disabled:opacity-50"
+                                    >
+                                      Restore as Draft
+                                    </button>
+                                    <span>|</span>
+                                    <button
+                                      type="button"
+                                      disabled={busyRowId === item.id}
+                                      onClick={() => handlePermanentDelete(item)}
+                                      className="text-[#b32d2e] hover:underline font-semibold cursor-pointer disabled:opacity-50"
+                                    >
+                                      Delete Permanently
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Link
+                                      href={`/admin/news/${item.id}/edit`}
+                                      className="text-[#2271b1] hover:text-[#135e96]"
+                                    >
+                                      Edit
+                                    </Link>
+                                    <span>|</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenQuickEdit(item)}
+                                      className="text-[#2271b1] hover:text-[#135e96] cursor-pointer"
+                                    >
+                                      Quick Edit
+                                    </button>
+                                    <span>|</span>
+                                    <button
+                                      type="button"
+                                      disabled={busyRowId === item.id}
+                                      onClick={() => handleMoveToTrash(item)}
+                                      className="text-[#b32d2e] hover:text-[#8a2424] cursor-pointer disabled:opacity-50"
+                                    >
+                                      {busyRowId === item.id ? 'Moving...' : 'Trash'}
+                                    </button>
+                                    <span>|</span>
+                                    <Link
+                                      href={`/${item.category?.slug || 'news'}/${item.id}`}
+                                      target="_blank"
+                                      className="text-[#2271b1] hover:text-[#135e96]"
+                                    >
+                                      View
+                                    </Link>
+                                    {item.status === 'PUBLISHED' && (
                                       <>
                                         <span>|</span>
-                                        <button
-                                          type="button"
-                                          disabled={isBusy}
-                                          onClick={() => handleTopAction(item, 'make_lead')}
-                                          className="text-[#d69e2e] font-bold hover:underline disabled:opacity-50"
-                                        >
-                                          ⭐ লিড (#১)
-                                        </button>
+                                        {isTop ? (
+                                          <button
+                                            type="button"
+                                            disabled={isBusy}
+                                            onClick={() => handleTopAction(item, 'untop')}
+                                            className="text-red-600 font-bold hover:underline disabled:opacity-50 cursor-pointer"
+                                          >
+                                            {isBusy ? '...' : '✕ Untop'}
+                                          </button>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            disabled={isBusy}
+                                            onClick={() => handleTopAction(item, 'top')}
+                                            className="text-[#031662] font-bold hover:underline disabled:opacity-50 cursor-pointer"
+                                          >
+                                            {isBusy ? '...' : '📌 Top করুন'}
+                                          </button>
+                                        )}
+                                        {!isLead && (
+                                          <>
+                                            <span>|</span>
+                                            <button
+                                              type="button"
+                                              disabled={isBusy}
+                                              onClick={() => handleTopAction(item, 'make_lead')}
+                                              className="text-[#d69e2e] font-bold hover:underline disabled:opacity-50 cursor-pointer"
+                                            >
+                                              ⭐ লিড (#১)
+                                            </button>
+                                          </>
+                                        )}
                                       </>
                                     )}
                                   </>
@@ -828,9 +1297,20 @@ export default function NewsManagementList() {
             className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs"
           >
             <option value="">Bulk actions</option>
-            <option value="publish">Publish Selected</option>
-            <option value="draft">Move to Draft</option>
-            <option value="trash">Move to Trash</option>
+            {statusFilter === 'TRASHED' ? (
+              <>
+                <option value="publish">Restore &amp; Publish</option>
+                <option value="draft">Restore to Draft</option>
+                <option value="delete_permanently">Delete Permanently</option>
+              </>
+            ) : (
+              <>
+                <option value="publish">Publish Selected</option>
+                <option value="draft">Move to Draft</option>
+                <option value="trash">Move to Trash</option>
+                <option value="delete_permanently">Delete Permanently</option>
+              </>
+            )}
           </select>
           <button
             type="button"
@@ -883,6 +1363,42 @@ export default function NewsManagementList() {
           </div>
         </div>
       </div>
+
+      {/* Clean In-App Confirmation Modal (No blocked browser confirm() dialogs) */}
+      {confirmModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          onClick={() => setConfirmModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-5 space-y-4"
+          >
+            <h3 className="text-[16px] font-bold text-slate-900">{confirmModal.title}</h3>
+            <p className="text-[13.5px] text-slate-600 leading-relaxed">{confirmModal.message}</p>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setConfirmModal(null)}
+                className="px-4 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const fn = confirmModal.onConfirm;
+                  setConfirmModal(null);
+                  await fn();
+                }}
+                className="px-4 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition cursor-pointer"
+              >
+                {confirmModal.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick Edit Modal */}
       {quickEditItem && (

@@ -48,6 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
@@ -205,6 +206,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!q) return;
     router.push(`/admin/news?q=${encodeURIComponent(q)}`);
     setQuickSearch('');
+    setMobileSearchOpen(false);
   };
 
   return (
@@ -377,8 +379,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Instant Post Search */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* Desktop Instant Post Search */}
             <form onSubmit={handleQuickSearch} className="hidden md:flex items-center relative">
               <Search size={14} className="absolute left-2.5 text-slate-400 pointer-events-none" />
               <input
@@ -389,6 +391,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="w-48 lg:w-64 pl-8 pr-3 py-1.5 text-[13px] bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF] transition"
               />
             </form>
+
+            {/* Mobile Search Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((v) => !v)}
+              title="পোস্ট খুঁজুন"
+              aria-label="Search posts"
+              className="md:hidden inline-flex items-center justify-center p-2 text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            >
+              {mobileSearchOpen ? <X size={16} /> : <Search size={16} />}
+            </button>
 
             {/* Dark / Light Mode Toggle */}
             <button
@@ -414,7 +427,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors"
             >
               <span className="hidden sm:inline">লাইভ ওয়েবসাইট</span>
               <span className="sm:hidden">সাইট</span>
@@ -424,25 +437,133 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {canCreatePost && pathname !== '/admin/news/new' && (
               <Link
                 href="/admin/news/new"
-                className="inline-flex items-center gap-1 bg-[#031662] hover:bg-[#0693FF] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                className="hidden sm:inline-flex items-center gap-1 bg-[#031662] hover:bg-[#0693FF] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
               >
                 <Plus size={14} strokeWidth={2.4} />
-                <span className="hidden sm:inline">নতুন পোস্ট</span>
+                <span>নতুন পোস্ট</span>
               </Link>
             )}
           </div>
         </header>
 
+        {/* Mobile Expandable Search Strip */}
+        {mobileSearchOpen && (
+          <div className="md:hidden bg-white border-b border-slate-200 px-3 py-2.5 sticky top-14 z-20">
+            <form onSubmit={handleQuickSearch} className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={quickSearch}
+                  onChange={(e) => setQuickSearch(e.target.value)}
+                  placeholder="শিরোনাম লিখে পোস্ট খুঁজুন..."
+                  autoFocus
+                  className="w-full pl-9 pr-3 py-2 text-[14px] bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="bg-[#031662] text-white text-[13px] font-semibold px-3.5 py-2 rounded-lg shrink-0"
+              >
+                খুঁজুন
+              </button>
+            </form>
+          </div>
+        )}
+
         {/* Workspace Content */}
         <main
-          className={`flex-1 overflow-y-auto ${
+          className={`flex-1 overflow-y-auto pb-24 lg:pb-7 ${
             pathname.startsWith('/admin/news')
               ? 'p-3 sm:p-5 bg-[#f8fafc]'
-              : 'p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto'
+              : 'p-3.5 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto'
           }`}
         >
           {children}
         </main>
+
+        {/* Native-Style Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile admin navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-1 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))]"
+        >
+          <div className="grid grid-cols-5 items-center max-w-lg mx-auto">
+            <Link
+              href="/admin"
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                pathname === '/admin' ? 'text-[#031662] font-semibold' : 'text-slate-500'
+              }`}
+            >
+              <LayoutDashboard size={19} strokeWidth={pathname === '/admin' ? 2.3 : 1.8} />
+              <span>হোম</span>
+            </Link>
+
+            <Link
+              href="/admin/news"
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                pathname === '/admin/news' ? 'text-[#031662] font-semibold' : 'text-slate-500'
+              }`}
+            >
+              <Newspaper size={19} strokeWidth={pathname === '/admin/news' ? 2.3 : 1.8} />
+              <span>পোস্ট</span>
+              {counts.draftNews > 0 && (
+                <span className="absolute top-0.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  {counts.draftNews}
+                </span>
+              )}
+            </Link>
+
+            {canCreatePost ? (
+              <Link
+                href="/admin/news/new"
+                className="flex flex-col items-center justify-center -mt-3"
+              >
+                <span className="w-11 h-11 rounded-full bg-[#031662] hover:bg-[#0693FF] text-white shadow-md flex items-center justify-center transition-colors">
+                  <Plus size={22} strokeWidth={2.5} />
+                </span>
+                <span className="text-[10.5px] font-semibold text-[#031662] mt-0.5">লিখুন</span>
+              </Link>
+            ) : (
+              <Link
+                href="/admin/advertisements"
+                className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium text-slate-500"
+              >
+                <Megaphone size={19} />
+                <span>বিজ্ঞাপন</span>
+              </Link>
+            )}
+
+            {['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role) ? (
+              <Link
+                href="/admin/breaking-news"
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                  pathname?.startsWith('/admin/breaking-news') ? 'text-[#031662] font-semibold' : 'text-slate-500'
+                }`}
+              >
+                <Radio size={19} strokeWidth={pathname?.startsWith('/admin/breaking-news') ? 2.3 : 1.8} />
+                <span>ব্রেকিং</span>
+              </Link>
+            ) : (
+              <Link
+                href="/"
+                target="_blank"
+                className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium text-slate-500"
+              >
+                <Globe size={19} />
+                <span>সাইট</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+            >
+              <Menu size={19} />
+              <span>মেনু</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );

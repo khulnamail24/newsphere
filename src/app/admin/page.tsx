@@ -39,7 +39,8 @@ export default async function AdminDashboard() {
   const role = (session?.user as any)?.role || 'REPORTER';
   const restrictsToOwnNews = ['REPORTER', 'CONTRIBUTOR'].includes(role);
   const userId = (session?.user as any)?.id;
-  const newsFilter = restrictsToOwnNews ? { authorId: userId } : {};
+  const authorOnlyFilter = restrictsToOwnNews ? { authorId: userId } : {};
+  const newsFilter = { ...authorOnlyFilter, status: { not: 'TRASHED' } };
 
   // Real 7-day window for actual publishing activity (no dummy data)
   const sevenDaysAgo = new Date();
@@ -62,8 +63,8 @@ export default async function AdminDashboard() {
     allUsers,
   ] = await Promise.all([
     prisma.news.count({ where: newsFilter }),
-    prisma.news.count({ where: { status: 'DRAFT', ...newsFilter } }),
-    prisma.news.count({ where: { status: 'PUBLISHED', ...newsFilter } }),
+    prisma.news.count({ where: { ...authorOnlyFilter, status: 'DRAFT' } }),
+    prisma.news.count({ where: { ...authorOnlyFilter, status: 'PUBLISHED' } }),
     prisma.category.count(),
     ['SUPER_ADMIN', 'ADMIN'].includes(role) ? prisma.user.count() : Promise.resolve(0),
     ['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(role)
@@ -78,7 +79,10 @@ export default async function AdminDashboard() {
       select: { createdAt: true },
     }),
     findNewsLight({
-      match: restrictsToOwnNews && userId ? { authorId: userId } : {},
+      match:
+        restrictsToOwnNews && userId
+          ? { authorId: userId, status: { $ne: 'TRASHED' } }
+          : { status: { $ne: 'TRASHED' } },
       sort: { createdAt: -1 },
       limit: 8,
     }),
@@ -353,7 +357,91 @@ export default async function AdminDashboard() {
               </Link>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card List (Zero horizontal scroll, thumb-friendly actions) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {recentNews.length === 0 ? (
+                <div className="px-4 py-10 text-center text-slate-400 text-sm">
+                  এখনো কোনো পোস্ট নেই।
+                </div>
+              ) : (
+                recentNews.map((news) => (
+                  <div key={`mob-${news.id}`} className="p-3.5 space-y-2.5">
+                    <div className="flex items-start gap-3">
+                      <div className="w-16 h-11 bg-slate-100 border border-slate-200 shrink-0 overflow-hidden">
+                        {news.featuredImage ? (
+                          <img
+                            src={news.featuredImage}
+                            alt={news.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-slate-300">
+                            <ImageIcon size={16} />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/admin/news/${news.id}/edit`}
+                          className="text-[14px] font-semibold text-slate-900 hover:text-[#0693FF] leading-snug line-clamp-2 block"
+                        >
+                          {news.title}
+                        </Link>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[11.5px] text-slate-500">
+                          <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                            {news.category?.name || 'সাধারণ'}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 font-medium ${
+                              news.status === 'PUBLISHED' ? 'text-emerald-700' : 'text-amber-700'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                news.status === 'PUBLISHED' ? 'bg-emerald-500' : 'bg-amber-500'
+                              }`}
+                            />
+                            {news.status === 'PUBLISHED' ? 'প্রকাশিত' : 'ড্রাফট'}
+                          </span>
+                          <span className="tabular-nums">· {toBnDigits(news.viewCount)} ভিউ</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <span className="text-[11.5px] text-slate-400">
+                        {new Date(news.createdAt).toLocaleDateString('bn-BD', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {news.status === 'PUBLISHED' && (
+                          <Link
+                            href={`/${news.category?.slug || 'news'}/${news.id}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-600 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg"
+                          >
+                            <ExternalLink size={12} />
+                            <span>দেখুন</span>
+                          </Link>
+                        )}
+                        <Link
+                          href={`/admin/news/${news.id}/edit`}
+                          className="inline-flex items-center gap-1 text-[12px] font-semibold text-white bg-[#031662] px-3 py-1.5 rounded-lg"
+                        >
+                          <Edit3 size={12} />
+                          <span>এডিট</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Clean Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-[11.5px] font-semibold text-slate-500">

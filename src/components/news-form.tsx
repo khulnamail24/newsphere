@@ -961,6 +961,31 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
         </div>
       </div>
 
+      {/* Mobile Sticky Save / Update Bar (Always reachable with 1 thumb tap) */}
+      <div className="lg:hidden sticky bottom-[62px] z-20 -mx-3 px-3 py-2.5 bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-lg flex items-center justify-between gap-2">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setStatus('DRAFT');
+            setTimeout(() => {
+              (document.querySelector('form') as HTMLFormElement)?.requestSubmit();
+            }, 50);
+          }}
+          className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold rounded-lg text-[13px] transition disabled:opacity-50"
+        >
+          Save Draft
+        </button>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="flex-1 bg-[#031662] hover:bg-[#0693FF] text-white font-bold px-5 py-2 rounded-lg text-[14px] shadow-xs transition disabled:opacity-50"
+        >
+          {loading ? 'সেভ হচ্ছে...' : newsId ? 'আপডেট করুন (Update)' : 'পাবলিশ করুন (Publish)'}
+        </button>
+      </div>
+
       {/* Media Modal Component for Featured Image */}
       <MediaModal
         isOpen={showFeaturedMediaModal}
