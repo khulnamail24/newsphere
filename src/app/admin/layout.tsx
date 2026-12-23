@@ -25,6 +25,8 @@ import {
   Search,
   Briefcase,
   ChevronRight,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -47,6 +49,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('newsphere_admin_theme');
+      if (saved === 'dark' || saved === 'light') {
+        setTheme(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      try {
+        localStorage.setItem('newsphere_admin_theme', next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const [counts, setCounts] = useState<{ pendingComments: number; draftNews: number }>({
     pendingComments: 0,
@@ -182,7 +208,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="admin-portal min-h-screen bg-[#f8fafc] flex text-slate-900">
+    <div className={`admin-portal ${theme === 'dark' ? 'admin-dark' : ''} min-h-screen bg-[#f8fafc] flex text-slate-900 transition-colors duration-200`}>
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -363,6 +389,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="w-48 lg:w-64 pl-8 pr-3 py-1.5 text-[13px] bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF] transition"
               />
             </form>
+
+            {/* Dark / Light Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun size={15} className="text-amber-400" />
+                  <span className="hidden xl:inline">লাইট</span>
+                </>
+              ) : (
+                <>
+                  <Moon size={15} className="text-slate-500" />
+                  <span className="hidden xl:inline">ডার্ক</span>
+                </>
+              )}
+            </button>
 
             <Link
               href="/"
