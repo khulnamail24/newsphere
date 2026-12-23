@@ -61,27 +61,24 @@ export default function HomeHero({ news }: HomeHeroProps) {
       {/* 1. TOP HERO MAIN LEAD SECTION: Clean Frameless News Layout */}
       {mainLead && (
         <div className="bg-white py-1">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-stretch">
-            {/* Left Side: Large Red Heading + Description + Bottom Link (order-1 on MD/LG, 5 cols - Equal Baseline) */}
-            <div className="order-2 md:order-1 md:col-span-5 flex flex-col justify-between h-full space-y-3 py-0">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 lg:gap-7 items-start">
+            {/* Left Side: Large Red Heading + Description + Read More snugly below text */}
+            <div className="order-2 md:order-1 md:col-span-5 flex flex-col justify-start gap-2.5 py-0">
               <div className="space-y-2">
                 <Link href={`/${mainLead.category?.slug || 'news'}/${mainLead.id}`} className="group block">
-                  <h1 className="text-[24px] sm:text-[28px] lg:text-[31px] xl:text-[33px] font-bold text-[#e60023] group-hover:text-[#000000] hover:text-[#000000] transition leading-[1.28]">
+                  <h1 className="text-[24px] sm:text-[28px] lg:text-[31px] xl:text-[33px] font-bold text-[#e60023] group-hover:text-[#000000] hover:text-[#000000] transition leading-[1.26]" style={{ margin: 0 }}>
                     {mainLead.title}
                   </h1>
                 </Link>
 
                 {mainLead.content && (
                   <p 
-                    className="text-[#333333] text-justify text-[19px] leading-[24px] sm:text-[21px] sm:leading-[25px]"
+                    className="text-[#333333] text-justify text-[19px] leading-[24px] sm:text-[21px] sm:leading-[25px] line-clamp-5 sm:line-clamp-6 lg:line-clamp-[7] xl:line-clamp-[8]"
                     style={{
                       fontFamily: 'Bangla, sans-serif',
                       fontWeight: 400,
                       letterSpacing: '-0.2px',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 6,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
+                      margin: 0,
                     }}
                   >
                     {getExcerpt(mainLead.content)}
@@ -89,8 +86,8 @@ export default function HomeHero({ news }: HomeHeroProps) {
                 )}
               </div>
 
-              {/* Read more button aligned to bottom end matching image height */}
-              <div className="pt-2 flex items-center justify-end shrink-0">
+              {/* Read more button positioned cleanly right beneath the text on all screen sizes */}
+              <div className="pt-0.5 flex items-center justify-end shrink-0">
                 <Link
                   href={`/${mainLead.category?.slug || 'news'}/${mainLead.id}`}
                   className="bg-gray-100 hover:bg-[#e60023] text-gray-800 hover:text-white border border-gray-200/80 shadow-2xs rounded-lg px-4 py-1.5 font-bold text-sm sm:text-base inline-flex items-center gap-1.5 transition duration-200 group"
