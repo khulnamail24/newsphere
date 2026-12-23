@@ -646,21 +646,74 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
   const limit = 12;
   const skip = (page - 1) * limit;
 
+  // Include all alias/Bengali-slug categories & tags matching this district/subcategory
+  const subAliasesMap: Record<string, string[]> = {
+    'khulna': ['khulna', 'খুলনা'],
+    'kushtia': ['kushtia', 'kustia', 'কুষ্টিয়া', 'কুষ্টিয়া'],
+    'chuadanga': ['chuadanga', 'চুয়াডাঙ্গা', 'চুয়াডাঙ্গা'],
+    'jhenaidah': ['jhenaidah', 'ঝিনাইদহ'],
+    'narail': ['narail', 'নড়াইল', 'নড়াইল'],
+    'bagerhat': ['bagerhat', 'বাগেরহাট'],
+    'magura': ['magura', 'মাগুরা'],
+    'meherpur': ['meherpur', 'মেহেরপুর'],
+    'jessore': ['jessore', 'jessore-news', 'যশোর', 'যশোর'],
+    'satkhira': ['satkhira', 'সাতক্ষীরা'],
+  };
+  const subAliases = Array.from(
+    new Set([subCat.slug, subCat.name, ...(subAliasesMap[subCat.slug] || [])])
+  );
+
+  const [matchingSubCats, matchingSubTagRows] = await Promise.all([
+    prisma.category.findMany({
+      where: {
+        OR: [
+          { id: subCat.id },
+          { slug: { in: subAliases } },
+          { name: { in: subAliases } },
+        ],
+      },
+      select: { id: true },
+    }),
+    prisma.newsTag.findMany({
+      where: {
+        tag: {
+          OR: [{ slug: { in: subAliases } }, { name: { in: subAliases } }],
+        },
+      },
+      select: { newsId: true },
+    }),
+  ]);
+
+  const matchingSubCatIds = matchingSubCats.map((c) => c.id);
+  const matchingSubTaggedIds = Array.from(new Set(matchingSubTagRows.map((r) => r.newsId)));
+
+  const subMongoMatch: Record<string, any> = {
+    status: 'PUBLISHED',
+    $or: [
+      { subCategoryId: { $in: matchingSubCatIds } },
+      { categoryId: { $in: matchingSubCatIds } },
+      ...(matchingSubTaggedIds.length > 0 ? [{ _id: { $in: matchingSubTaggedIds } }] : []),
+    ],
+  };
+
+  const subPrismaWhere: any = {
+    status: 'PUBLISHED',
+    OR: [
+      { subCategoryId: { in: matchingSubCatIds } },
+      { categoryId: { in: matchingSubCatIds } },
+      ...(matchingSubTaggedIds.length > 0 ? [{ id: { in: matchingSubTaggedIds } }] : []),
+    ],
+  };
+
   const [articlesRaw, total, latestRaw, popularRaw, allCats] = await Promise.all([
     findNewsLight({
-      match: {
-        subCategoryId: subCat.id,
-        status: 'PUBLISHED',
-      },
+      match: subMongoMatch,
       sort: { publishedAt: -1 },
       skip,
       limit,
     }),
     prisma.news.count({
-      where: {
-        subCategoryId: subCat.id,
-        status: 'PUBLISHED',
-      },
+      where: subPrismaWhere,
     }),
     findNewsLight({
       match: { status: 'PUBLISHED' },

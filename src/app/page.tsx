@@ -75,8 +75,8 @@ export default async function HomePage() {
   const slugAliases: Record<string, string[]> = {
     'bangladesh': ['bangladesh', 'national', 'desh', 'বাংলাদেশ', 'জাতীয়', 'জাতীয়'],
     'khulnanchal': [
-      'khulna', 'khulnanchal', 'kushtia', 'chuadanga', 'jhenaidah', 'narail', 'bagerhat', 'magura', 'meherpur', 'jessore', 'satkhira', 'jessore-news',
-      'খুলনাঞ্চল', 'খুলনা', 'কুষ্টিয়া', 'কুষ্টিয়া', 'চুয়াডাঙ্গা', 'চুয়াডাঙ্গা', 'ঝিনাইদহ', 'নড়াইল', 'নড়াইল', 'বাগেরহাট', 'মাগুরা', 'মেহেরপুর', 'যশোর', 'সাতক্ষীরা',
+      'khulna', 'khulnanchal', 'kushtia', 'kustia', 'chuadanga', 'jhenaidah', 'narail', 'bagerhat', 'magura', 'meherpur', 'jessore', 'satkhira', 'jessore-news',
+      'খুলনাঞ্চল', 'খুলনা', 'কুষ্টিয়া', 'কুষ্টিয়া', 'চুয়াডাঙ্গা', 'চুয়াডাঙ্গা', 'ঝিনাইদহ', 'নড়াইল', 'নড়াইল', 'বাগেরহাট', 'মাগুরা', 'মেহেরপুর', 'যশোর', 'যশোর', 'সাতক্ষীরা',
     ],
     'politics': ['politics', 'rajniti', 'election', 'khulna-city-corporation-election-2023', '12th-national-parliament-election-2023', 'রাজনীতি'],
     'international': ['international', 'antorjatik', 'antarjatik', 'world', 'আন্তর্জাতিক'],

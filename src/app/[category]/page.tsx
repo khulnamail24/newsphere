@@ -83,8 +83,12 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     'entertainment': ['entertainment', 'binodon', 'বিনোদন'],
     'binodon': ['entertainment', 'binodon', 'বিনোদন'],
     'khulna': ['khulna', 'খুলনা'],
-    'khulnanchal': ['khulnanchal', 'khulna', 'kushtia', 'chuadanga', 'jhenaidah', 'narail', 'bagerhat', 'magura', 'meherpur', 'jessore', 'satkhira', 'খুলনাঞ্চল'],
-    'kushtia': ['kushtia', 'কুষ্টিয়া', 'কুষ্টিয়া'],
+    'khulnanchal': [
+      'khulnanchal', 'khulna', 'kushtia', 'kustia', 'chuadanga', 'jhenaidah', 'narail', 'bagerhat', 'magura', 'meherpur', 'jessore', 'jessore-news', 'satkhira',
+      'খুলনাঞ্চল', 'খুলনা', 'কুষ্টিয়া', 'কুষ্টিয়া', 'চুয়াডাঙ্গা', 'চুয়াডাঙ্গা', 'ঝিনাইদহ', 'নড়াইল', 'নড়াইল', 'বাগেরহাট', 'মাগুরা', 'মেহেরপুর', 'যশোর', 'যশোর', 'সাতক্ষীরা',
+    ],
+    'kushtia': ['kushtia', 'kustia', 'কুষ্টিয়া', 'কুষ্টিয়া'],
+    'kustia': ['kushtia', 'kustia', 'কুষ্টিয়া', 'কুষ্টিয়া'],
     'chuadanga': ['chuadanga', 'চুয়াডাঙ্গা', 'চুয়াডাঙ্গা'],
     'jhenaidah': ['jhenaidah', 'ঝিনাইদহ'],
     'narail': ['narail', 'নড়াইল', 'নড়াইল'],
@@ -161,33 +165,50 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const limit = 18;
   const skip = (page - 1) * limit;
 
-  // Get matching category ids (both parent, subcategories, and alias categories)
-  const allMatchingCats = await prisma.category.findMany({
-    where: {
-      OR: [
-        { id: cat.id },
-        { parentId: cat.id },
-        { slug: { in: targetAliases } }
-      ]
-    },
-    select: { id: true }
-  });
+  // Get matching category ids (parent, subcategories, and any alias categories by slug or Bengali name)
+  const [allMatchingCats, matchingTagRows] = await Promise.all([
+    prisma.category.findMany({
+      where: {
+        OR: [
+          { id: cat.id },
+          { parentId: cat.id },
+          { slug: { in: targetAliases } },
+          { name: { in: targetAliases } },
+        ],
+      },
+      select: { id: true },
+    }),
+    prisma.newsTag.findMany({
+      where: {
+        tag: {
+          OR: [
+            { slug: { in: targetAliases } },
+            { name: { in: targetAliases } },
+          ],
+        },
+      },
+      select: { newsId: true },
+    }),
+  ]);
 
   const matchingCatIds = allMatchingCats.map((c) => c.id);
+  const taggedNewsIds = Array.from(new Set(matchingTagRows.map((r) => r.newsId)));
 
-  const newsWhereCondition = {
+  const newsWhereCondition: any = {
     status: 'PUBLISHED',
     OR: [
       { categoryId: { in: matchingCatIds } },
       { subCategoryId: { in: matchingCatIds } },
+      ...(taggedNewsIds.length > 0 ? [{ id: { in: taggedNewsIds } }] : []),
     ],
   };
 
-  const newsMongoMatch = {
+  const newsMongoMatch: Record<string, any> = {
     status: 'PUBLISHED',
     $or: [
       { categoryId: { $in: matchingCatIds } },
       { subCategoryId: { $in: matchingCatIds } },
+      ...(taggedNewsIds.length > 0 ? [{ _id: { $in: taggedNewsIds } }] : []),
     ],
   };
 
