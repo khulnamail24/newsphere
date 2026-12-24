@@ -21,6 +21,7 @@ import {
   FileText,
   GripVertical,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface Advertisement {
   id: string;
@@ -76,6 +77,7 @@ const AD_TYPES = [
 
 export default function AdvertisementManagementPage() {
   const { data: session, status } = useSession();
+  const { t, fmtNum } = useAdminLang();
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -159,9 +161,12 @@ export default function AdvertisementManagementPage() {
         <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-100">
           <Megaphone size={22} />
         </div>
-        <h2 className="text-[16px] font-bold text-slate-900">Unauthorized Access</h2>
+        <h2 className="text-[16px] font-bold text-slate-900">{t('Unauthorized Access', 'অননুমোদিত প্রবেশ')}</h2>
         <p className="text-[13px] text-slate-500 mt-1">
-          This section is restricted to Ad Managers and Newsroom Admins.
+          {t(
+            'This section is restricted to Ad Managers and Newsroom Admins.',
+            'এই সেকশনটি শুধুমাত্র অ্যাড ম্যানেজার এবং অ্যাডমিনদের জন্য।'
+          )}
         </p>
       </div>
     );
@@ -360,11 +365,11 @@ export default function AdvertisementManagementPage() {
   const getAdTypeLabel = (type: string) => {
     switch (type) {
       case 'IMAGE':
-        return 'Image Banner';
+        return t('Image Banner', 'ছবির ব্যানার');
       case 'HTML_SCRIPT':
-        return 'HTML / AdSense';
+        return t('HTML / AdSense', 'HTML / অ্যাডসেন্স');
       case 'TEXT_IMAGE':
-        return 'Text + Image';
+        return t('Text + Image', 'টেক্সট + ছবি');
       default:
         return type;
     }
@@ -382,7 +387,7 @@ export default function AdvertisementManagementPage() {
   const renderFormFields = () => (
     <>
       <div>
-        <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">Ad Format</label>
+        <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">{t('Ad Format', 'বিজ্ঞাপনের ধরন')}</label>
         <div className="grid grid-cols-3 gap-2">
           {AD_TYPES.map((type) => {
             const Icon = type.icon;
@@ -399,7 +404,7 @@ export default function AdvertisementManagementPage() {
                 }`}
               >
                 <Icon size={13} className="shrink-0" />
-                <span className="truncate">{type.label}</span>
+                <span className="truncate">{getAdTypeLabel(type.id)}</span>
               </button>
             );
           })}
@@ -408,11 +413,11 @@ export default function AdvertisementManagementPage() {
 
       <div>
         <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-          Ad Title / Name (Optional)
+          {t('Ad Title / Name (Optional)', 'বিজ্ঞাপনের নাম (ঐচ্ছিক)')}
         </label>
         <input
           type="text"
-          placeholder="e.g. Special Campaign Banner"
+          placeholder={t('e.g. Special Campaign Banner', 'যেমন: বিশেষ ক্যাম্পেইন ব্যানার')}
           value={formData.title}
           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
           className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
@@ -422,7 +427,7 @@ export default function AdvertisementManagementPage() {
       {formData.adType === 'HTML_SCRIPT' ? (
         <div>
           <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-            Custom HTML / AdSense Script Code <span className="text-rose-600">*</span>
+            {t('Custom HTML / AdSense Script Code', 'কাস্টম HTML / অ্যাডসেন্স স্ক্রিপ্ট')} <span className="text-rose-600">*</span>
           </label>
           <textarea
             rows={5}
@@ -437,7 +442,7 @@ export default function AdvertisementManagementPage() {
         <>
           <div>
             <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-              Banner Image
+              {t('Banner Image', 'ব্যানার ছবি')}
             </label>
             {formData.imageUrl ? (
               <div className="relative border border-slate-200 rounded-lg overflow-hidden bg-slate-50 aspect-[3/1] flex items-center justify-center">
@@ -450,7 +455,7 @@ export default function AdvertisementManagementPage() {
                   type="button"
                   onClick={() => setFormData((prev) => ({ ...prev, imageUrl: '' }))}
                   className="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white p-1.5 rounded-lg transition"
-                  title="Remove image"
+                  title={t('Remove image', 'ছবি সরান')}
                 >
                   <X size={14} />
                 </button>
@@ -459,7 +464,7 @@ export default function AdvertisementManagementPage() {
               <label className="border-2 border-dashed border-slate-300 rounded-lg h-24 flex flex-col items-center justify-center cursor-pointer hover:border-[#031662] hover:bg-blue-50/30 transition bg-slate-50">
                 <Upload className="text-slate-400 mb-1" size={18} />
                 <span className="text-[12px] text-slate-600 font-medium">
-                  {uploading ? 'Uploading...' : 'Click to upload banner image'}
+                  {uploading ? t('Uploading...', 'আপলোড হচ্ছে...') : t('Click to upload banner image', 'ব্যানার ছবি আপলোড করুন')}
                 </span>
                 <input
                   type="file"
@@ -474,7 +479,7 @@ export default function AdvertisementManagementPage() {
 
           <div>
             <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-              Target URL (On Click)
+              {t('Target URL (On Click)', 'টার্গেট URL (ক্লিক লিংক)')}
             </label>
             <input
               type="url"
@@ -490,11 +495,11 @@ export default function AdvertisementManagementPage() {
       {formData.adType === 'TEXT_IMAGE' && (
         <div>
           <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-            Description / Content
+            {t('Description / Content', 'বিবরণ / কন্টেন্ট')}
           </label>
           <textarea
             rows={3}
-            placeholder="Enter ad description text..."
+            placeholder={t('Enter ad description text...', 'বিজ্ঞাপনের বিবরণ লিখুন...')}
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
@@ -505,21 +510,21 @@ export default function AdvertisementManagementPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-            Ad Position Slot
+            {t('Ad Position Slot', 'অবস্থান / স্লট')}
           </label>
           <select
             value={formData.position}
             onChange={(e) => setFormData({ ...formData, position: e.target.value })}
             className="w-full px-3 py-2 text-[13px] border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#031662] cursor-pointer"
           >
-            <optgroup label="Home Section Ads">
+            <optgroup label={t('Home Section Ads', 'হোমপেজ সেকশন')}>
               {HOME_POSITIONS.map((pos) => (
                 <option key={pos.value} value={pos.value}>
                   {pos.label}
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Sidebar Ads">
+            <optgroup label={t('Sidebar Ads', 'সাইডবার')}>
               {SIDEBAR_POSITIONS.map((pos) => (
                 <option key={pos.value} value={pos.value}>
                   {pos.label}
@@ -530,14 +535,14 @@ export default function AdvertisementManagementPage() {
         </div>
 
         <div>
-          <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">Status</label>
+          <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">{t('Status', 'স্ট্যাটাস')}</label>
           <select
             value={formData.status}
             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
             className="w-full px-3 py-2 text-[13px] border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#031662] cursor-pointer"
           >
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
+            <option value="ACTIVE">{t('Active', 'সক্রিয়')}</option>
+            <option value="INACTIVE">{t('Inactive', 'নিষ্ক্রিয়')}</option>
           </select>
         </div>
       </div>
@@ -551,14 +556,17 @@ export default function AdvertisementManagementPage() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Advertisements &amp; Widgets
+              {t('Advertisements & Widgets', 'বিজ্ঞাপন ও উইজেট')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {ads.length} Slots
+              {t(`${ads.length} Slots`, `${fmtNum(ads.length)}টি স্লট`)}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Manage banner campaigns, AdSense scripts, and sidebar placements across the portal.
+            {t(
+              'Manage banner campaigns, AdSense scripts, and sidebar placements across the portal.',
+              'ব্যানার ক্যাম্পেইন, অ্যাডসেন্স স্ক্রিপ্ট এবং সাইডবার প্লেসমেন্ট পরিচালনা করুন।'
+            )}
           </p>
         </div>
 
@@ -571,7 +579,7 @@ export default function AdvertisementManagementPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] px-4 py-2 rounded-lg transition self-start sm:self-auto"
         >
           <Plus size={15} strokeWidth={2.4} />
-          <span>Add Ad / Widget</span>
+          <span>{t('Add Ad / Widget', 'নতুন বিজ্ঞাপন')}</span>
         </button>
       </div>
 
@@ -610,7 +618,7 @@ export default function AdvertisementManagementPage() {
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          All ({ads.length})
+          {t(`All (${ads.length})`, `সব (${fmtNum(ads.length)})`)}
         </button>
         <button
           type="button"
@@ -621,7 +629,7 @@ export default function AdvertisementManagementPage() {
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Home ({homeAdsCount})
+          {t(`Home (${homeAdsCount})`, `হোম (${fmtNum(homeAdsCount)})`)}
         </button>
         <button
           type="button"
@@ -632,7 +640,7 @@ export default function AdvertisementManagementPage() {
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Sidebar ({sidebarAdsCount})
+          {t(`Sidebar (${sidebarAdsCount})`, `সাইডবার (${fmtNum(sidebarAdsCount)})`)}
         </button>
       </div>
 
@@ -640,13 +648,13 @@ export default function AdvertisementManagementPage() {
       {loading ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-[13px]">
           <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-          Loading advertisements...
+          {t('Loading advertisements...', 'বিজ্ঞাপন লোড হচ্ছে...')}
         </div>
       ) : filteredAds.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
           <Megaphone size={32} className="mx-auto text-slate-300 mb-2.5" />
           <p className="text-[13px] font-medium text-slate-500">
-            No advertisements found in this section.
+            {t('No advertisements found in this section.', 'এই সেকশনে কোনো বিজ্ঞাপন নেই।')}
           </p>
         </div>
       ) : (
@@ -663,7 +671,7 @@ export default function AdvertisementManagementPage() {
                   <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
                       <GripVertical size={14} className="text-slate-400" />
-                      <span>Slot #{fullIndex + 1}</span>
+                      <span>{t(`Slot #${fullIndex + 1}`, `স্লট #${fmtNum(fullIndex + 1)}`)}</span>
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -715,7 +723,7 @@ export default function AdvertisementManagementPage() {
                           : 'bg-slate-900/80 text-slate-200'
                       }`}
                     >
-                      {ad.status === 'ACTIVE' ? 'Active' : 'Inactive'}
+                      {ad.status === 'ACTIVE' ? t('Active', 'সক্রিয়') : t('Inactive', 'নিষ্ক্রিয়')}
                     </span>
                   </div>
 
@@ -723,7 +731,7 @@ export default function AdvertisementManagementPage() {
                   <div className="p-4 space-y-3">
                     <div>
                       <h3 className="font-semibold text-slate-900 text-[14px] line-clamp-1">
-                        {ad.title || 'Untitled Advertisement'}
+                        {ad.title || t('Untitled Advertisement', 'শিরোনামহীন বিজ্ঞাপন')}
                       </h3>
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         <span className="text-[11px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
@@ -758,11 +766,11 @@ export default function AdvertisementManagementPage() {
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11.5px] text-slate-600">
                       <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg">
                         <Eye size={13} className="text-slate-400" />
-                        <span>{ad.views || 0} Views</span>
+                        <span>{t(`${ad.views || 0} Views`, `${fmtNum(ad.views || 0)} ভিউ`)}</span>
                       </div>
                       <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg">
                         <MousePointerClick size={13} className="text-slate-400" />
-                        <span>{ad.clicks || 0} Clicks</span>
+                        <span>{t(`${ad.clicks || 0} Clicks`, `${fmtNum(ad.clicks || 0)} ক্লিক`)}</span>
                       </div>
                     </div>
                   </div>
@@ -776,7 +784,7 @@ export default function AdvertisementManagementPage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-[#031662] hover:border-blue-200 font-medium text-[12px] transition"
                   >
                     <Pencil size={13} />
-                    <span>Edit</span>
+                    <span>{t('Edit', 'এডিট')}</span>
                   </button>
                   <button
                     type="button"
@@ -784,7 +792,7 @@ export default function AdvertisementManagementPage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 font-medium text-[12px] transition"
                   >
                     <Trash2 size={13} />
-                    <span>Delete</span>
+                    <span>{t('Delete', 'মুছুন')}</span>
                   </button>
                 </div>
               </div>
@@ -800,7 +808,7 @@ export default function AdvertisementManagementPage() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-2">
                 <Megaphone size={16} className="text-[#031662]" />
-                <span>Create New Ad / Widget</span>
+                <span>{t('Create New Ad / Widget', 'নতুন বিজ্ঞাপন যোগ করুন')}</span>
               </h3>
               <button
                 type="button"
@@ -820,14 +828,14 @@ export default function AdvertisementManagementPage() {
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium rounded-lg transition"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
                   className="px-4 py-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold rounded-lg transition disabled:opacity-50"
                 >
-                  Add Widget
+                  {t('Add Widget', 'যোগ করুন')}
                 </button>
               </div>
             </form>
@@ -842,7 +850,7 @@ export default function AdvertisementManagementPage() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-2">
                 <Pencil size={16} className="text-[#031662]" />
-                <span>Edit Advertisement</span>
+                <span>{t('Edit Advertisement', 'বিজ্ঞাপন এডিট করুন')}</span>
               </h3>
               <button
                 type="button"
@@ -868,14 +876,14 @@ export default function AdvertisementManagementPage() {
                   }}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium rounded-lg transition"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
                   className="px-4 py-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold rounded-lg transition disabled:opacity-50"
                 >
-                  Update Ad
+                  {t('Update Ad', 'আপডেট করুন')}
                 </button>
               </div>
             </form>
@@ -889,11 +897,11 @@ export default function AdvertisementManagementPage() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Advertisement</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Advertisement', 'বিজ্ঞাপন মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Are you sure you want to delete{' '}
+                  {t('Are you sure you want to delete', 'আপনি কি নিশ্চিত যে মুছতে চান')}{' '}
                   <span className="font-semibold text-slate-800">
-                    &ldquo;{deleteTarget.title || 'this ad'}&rdquo;
+                    &ldquo;{deleteTarget.title || t('this ad', 'এই বিজ্ঞাপনটি')}&rdquo;
                   </span>
                   ?
                 </p>
@@ -913,7 +921,7 @@ export default function AdvertisementManagementPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -921,7 +929,7 @@ export default function AdvertisementManagementPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

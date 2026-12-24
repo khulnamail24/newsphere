@@ -15,6 +15,7 @@ import {
   AlertCircle,
   ShieldCheck,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface User {
   id: string;
@@ -27,6 +28,7 @@ interface User {
 
 export default function RoleManagementPage() {
   const { data: session, status } = useSession();
+  const { t, fmtNum, fmtDate } = useAdminLang();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -90,9 +92,12 @@ export default function RoleManagementPage() {
         <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-100">
           <ShieldAlert size={22} />
         </div>
-        <h2 className="text-[16px] font-bold text-slate-900">Unauthorized Access</h2>
+        <h2 className="text-[16px] font-bold text-slate-900">{t('Unauthorized Access', 'অননুমোদিত প্রবেশ')}</h2>
         <p className="text-[13px] text-slate-500 mt-1">
-          This section is restricted to Admin and Super Admin accounts.
+          {t(
+            'This section is restricted to Admin and Super Admin accounts.',
+            'এই সেকশনটি শুধুমাত্র অ্যাডমিন ও সুপার অ্যাডমিনদের জন্য।'
+          )}
         </p>
       </div>
     );
@@ -273,14 +278,17 @@ export default function RoleManagementPage() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Team &amp; Users
+              {t('Team & Users', 'টিম ও ইউজার')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {users.length} Members
+              {t(`${users.length} Members`, `${fmtNum(users.length)} জন সদস্য`)}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Manage editorial staff accounts, newsroom roles, and portal permissions.
+            {t(
+              'Manage editorial staff accounts, newsroom roles, and portal permissions.',
+              'সম্পাদকীয় টিমের অ্যাকাউন্ট, ভূমিকা এবং অনুমতি পরিচালনা করুন।'
+            )}
           </p>
         </div>
 
@@ -293,7 +301,7 @@ export default function RoleManagementPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] px-4 py-2 rounded-lg transition self-start sm:self-auto"
         >
           <UserPlus size={15} />
-          <span>Add New User</span>
+          <span>{t('Add New User', 'নতুন ইউজার')}</span>
         </button>
       </div>
 
@@ -328,10 +336,10 @@ export default function RoleManagementPage() {
           {loading ? (
             <div className="p-10 text-center text-slate-400 text-[13px]">
               <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-              Loading users...
+              {t('Loading users...', 'ইউজার লোড হচ্ছে...')}
             </div>
           ) : users.length === 0 ? (
-            <div className="p-10 text-center text-slate-400 text-[13px]">No users found.</div>
+            <div className="p-10 text-center text-slate-400 text-[13px]">{t('No users found.', 'কোনো ইউজার পাওয়া যায়নি।')}</div>
           ) : (
             users.map((user) => (
               <div key={user.id} className="p-4 space-y-3">
@@ -356,8 +364,8 @@ export default function RoleManagementPage() {
 
                 <div className="flex items-center justify-between text-[12px] text-slate-400 pt-2.5 border-t border-slate-100">
                   <span>
-                    Joined{' '}
-                    {new Date(user.createdAt).toLocaleDateString('en-US', {
+                    {t('Joined', 'যোগদান')}{' '}
+                    {fmtDate(user.createdAt, {
                       year: 'numeric',
                       month: 'short',
                       day: 'numeric',
@@ -370,7 +378,7 @@ export default function RoleManagementPage() {
                       disabled={user.role === 'SUPER_ADMIN' && role === 'ADMIN'}
                       className="px-3 py-1 bg-blue-50 text-[#031662] font-semibold rounded-lg border border-blue-100 text-[12px] disabled:opacity-30"
                     >
-                      Edit
+                      {t('Edit', 'এডিট')}
                     </button>
                     <button
                       type="button"
@@ -381,7 +389,7 @@ export default function RoleManagementPage() {
                       }
                       className="px-3 py-1 bg-rose-50 text-rose-700 font-semibold rounded-lg border border-rose-200 text-[12px] disabled:opacity-30"
                     >
-                      Delete
+                      {t('Delete', 'মুছুন')}
                     </button>
                   </div>
                 </div>
@@ -395,11 +403,11 @@ export default function RoleManagementPage() {
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="px-5 py-3.5">Member</th>
-                <th className="px-5 py-3.5">Email</th>
-                <th className="px-5 py-3.5">Role</th>
-                <th className="px-5 py-3.5">Joined</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3.5">{t('Member', 'সদস্য')}</th>
+                <th className="px-5 py-3.5">{t('Email', 'ইমেইল')}</th>
+                <th className="px-5 py-3.5">{t('Role', 'ভূমিকা')}</th>
+                <th className="px-5 py-3.5">{t('Joined', 'যোগদান')}</th>
+                <th className="px-5 py-3.5 text-right">{t('Actions', 'অ্যাকশন')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[13px]">
@@ -483,7 +491,7 @@ export default function RoleManagementPage() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-2">
                 <UserPlus size={16} className="text-[#031662]" />
-                <span>Add New User</span>
+                <span>{t('Add New User', 'নতুন ইউজার যোগ করুন')}</span>
               </h3>
               <button
                 type="button"
@@ -497,7 +505,7 @@ export default function RoleManagementPage() {
             <form onSubmit={handleAddSubmit} className="p-5 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                  Full Name <span className="text-rose-600">*</span>
+                  {t('Full Name', 'পূর্ণ নাম')} <span className="text-rose-600">*</span>
                 </label>
                 <div className="relative">
                   <UserIcon size={15} className="absolute left-3 top-2.5 text-slate-400" />
@@ -584,13 +592,13 @@ export default function RoleManagementPage() {
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium rounded-lg transition"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold rounded-lg transition"
                 >
-                  Add User
+                  {t('Add User', 'যোগ করুন')}
                 </button>
               </div>
             </form>
@@ -605,7 +613,7 @@ export default function RoleManagementPage() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-2">
                 <Pencil size={16} className="text-[#031662]" />
-                <span>Edit User Details</span>
+                <span>{t('Edit User Details', 'ইউজারের তথ্য এডিট করুন')}</span>
               </h3>
               <button
                 type="button"
@@ -709,13 +717,13 @@ export default function RoleManagementPage() {
                   }}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium rounded-lg transition"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold rounded-lg transition"
                 >
-                  Update User
+                  {t('Update User', 'আপডেট করুন')}
                 </button>
               </div>
             </form>
@@ -729,11 +737,10 @@ export default function RoleManagementPage() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete User</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete User', 'ইউজার মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Are you sure you want to remove{' '}
-                  <span className="font-semibold text-slate-800">{deleteTarget.name}</span> from
-                  the newsroom?
+                  {t('Are you sure you want to remove', 'আপনি কি নিশ্চিত যে বাদ দিতে চান')}{' '}
+                  <span className="font-semibold text-slate-800">{deleteTarget.name}</span>?
                 </p>
               </div>
               <button
@@ -751,7 +758,7 @@ export default function RoleManagementPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -759,7 +766,7 @@ export default function RoleManagementPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

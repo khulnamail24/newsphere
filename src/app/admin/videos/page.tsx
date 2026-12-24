@@ -11,6 +11,7 @@ import {
   X,
   ExternalLink,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface GalleryVideo {
   id: string;
@@ -22,6 +23,7 @@ interface GalleryVideo {
 }
 
 export default function VideoGalleryManagement() {
+  const { t, fmtNum } = useAdminLang();
   const [videos, setVideos] = useState<GalleryVideo[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -144,14 +146,17 @@ export default function VideoGalleryManagement() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Video Gallery
+              {t('Video Gallery', 'ভিডিও গ্যালারি')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {videos.length} Videos
+              {t(`${videos.length} Videos`, `${fmtNum(videos.length)}টি ভিডিও`)}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Publish YouTube or Facebook video links for the homepage and video gallery section.
+            {t(
+              'Publish YouTube or Facebook video links for the homepage and video gallery section.',
+              'হোমপেজ ও ভিডিও গ্যালারির জন্য YouTube বা Facebook ভিডিও লিংক যোগ করুন।'
+            )}
           </p>
         </div>
       </div>
@@ -194,27 +199,27 @@ export default function VideoGalleryManagement() {
         <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 overflow-hidden lg:sticky lg:top-20">
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
             <Film size={16} className="text-[#031662]" />
-            <h2 className="text-[14px] font-semibold text-slate-900">Add New Video</h2>
+            <h2 className="text-[14px] font-semibold text-slate-900">{t('Add New Video', 'নতুন ভিডিও যোগ করুন')}</h2>
           </div>
 
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Video Title <span className="text-rose-600">*</span>
+                {t('Video Title', 'ভিডিওর শিরোনাম')} <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. বিশেষ প্রতিবেদন"
+                placeholder={t('e.g. Special Video Report', 'যেমন: বিশেষ প্রতিবেদন')}
                 className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
               />
             </div>
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Video URL (YouTube or Facebook) <span className="text-rose-600">*</span>
+                {t('Video URL (YouTube or Facebook)', 'ভিডিও URL (YouTube বা Facebook)')} <span className="text-rose-600">*</span>
               </label>
               <input
                 type="url"
@@ -238,7 +243,7 @@ export default function VideoGalleryManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Tag / Label (Optional)
+                {t('Tag / Label (Optional)', 'ট্যাগ / লেবেল (ঐচ্ছিক)')}
               </label>
               <input
                 type="text"
@@ -251,20 +256,23 @@ export default function VideoGalleryManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Thumbnail Path or Summary (Optional)
+                {t('Thumbnail Path or Summary (Optional)', 'থাম্বনেইল লিংক বা বিবরণ (ঐচ্ছিক)')}
               </label>
               <textarea
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Paste custom thumbnail URL (/images/...) or short summary"
+                placeholder={t(
+                  'Paste custom thumbnail URL (/images/...) or short summary',
+                  'থাম্বনেইল URL (/images/...) অথবা সংক্ষিপ্ত বিবরণ দিন'
+                )}
                 className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
               />
             </div>
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Sort Order
+                {t('Sort Order', 'সাজানোর ক্রম')}
               </label>
               <input
                 type="number"
@@ -279,7 +287,7 @@ export default function VideoGalleryManagement() {
               disabled={submitting}
               className="w-full bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] py-2.5 px-4 rounded-lg transition disabled:opacity-50"
             >
-              {submitting ? 'Adding...' : 'Add to Gallery'}
+              {submitting ? t('Adding...', 'যোগ হচ্ছে...') : t('Add to Gallery', 'গ্যালারিতে যোগ করুন')}
             </button>
           </form>
         </div>
@@ -289,20 +297,22 @@ export default function VideoGalleryManagement() {
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
               <Video size={16} className="text-slate-500" />
-              <span>Published Videos</span>
+              <span>{t('Published Videos', 'প্রকাশিত ভিডিও')}</span>
             </h2>
-            <span className="text-[12px] text-slate-400">{videos.length} total</span>
+            <span className="text-[12px] text-slate-400">
+              {t(`${videos.length} total`, `মোট ${fmtNum(videos.length)}টি`)}
+            </span>
           </div>
 
           <div className="p-4 sm:p-5">
             {loading ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
                 <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-                Loading videos...
+                {t('Loading videos...', 'ভিডিও লোড হচ্ছে...')}
               </div>
             ) : videos.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
-                No videos added yet.
+                {t('No videos added yet.', 'এখনো কোনো ভিডিও যোগ করা হয়নি।')}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -337,7 +347,7 @@ export default function VideoGalleryManagement() {
                             <Play size={16} className="fill-white ml-0.5" />
                           </div>
                           <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
-                            #{vid.order}
+                            #{fmtNum(vid.order)}
                           </span>
                           <span className="absolute top-2 right-2 bg-slate-900/80 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
                             {isFb ? 'Facebook' : ytId ? 'YouTube' : 'Video'}
@@ -362,7 +372,7 @@ export default function VideoGalleryManagement() {
                           className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-600 hover:text-[#031662] transition"
                         >
                           <ExternalLink size={13} />
-                          <span>Open link</span>
+                          <span>{t('Open link', 'লিংক খুলুন')}</span>
                         </a>
                         <button
                           type="button"
@@ -370,7 +380,7 @@ export default function VideoGalleryManagement() {
                           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition"
                         >
                           <Trash2 size={14} />
-                          <span>Delete</span>
+                          <span>{t('Delete', 'মুছুন')}</span>
                         </button>
                       </div>
                     </div>
@@ -388,11 +398,10 @@ export default function VideoGalleryManagement() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Video</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Video', 'ভিডিও মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Remove{' '}
-                  <span className="font-semibold text-slate-800">&ldquo;{deleteTarget.title}&rdquo;</span>{' '}
-                  from the video gallery?
+                  {t('Remove', 'ভিডিও গ্যালারি থেকে মুছতে চান:')}{' '}
+                  <span className="font-semibold text-slate-800">&ldquo;{deleteTarget.title}&rdquo;</span>?
                 </p>
               </div>
               <button
@@ -410,7 +419,7 @@ export default function VideoGalleryManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -418,7 +427,7 @@ export default function VideoGalleryManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

@@ -14,6 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface Comment {
   id: string;
@@ -30,6 +31,7 @@ interface Comment {
 
 export default function CommentsModerationPage() {
   const { data: session, status } = useSession();
+  const { t, fmtNum, fmtDate } = useAdminLang();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -78,9 +80,12 @@ export default function CommentsModerationPage() {
         <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-100">
           <MessageSquare size={22} />
         </div>
-        <h2 className="text-[16px] font-bold text-slate-900">Unauthorized Access</h2>
+        <h2 className="text-[16px] font-bold text-slate-900">{t('Unauthorized Access', 'অননুমোদিত প্রবেশ')}</h2>
         <p className="text-[13px] text-slate-500 mt-1">
-          This section is restricted to Administrators and Editors.
+          {t(
+            'This section is restricted to Administrators and Editors.',
+            'এই সেকশনটি শুধুমাত্র অ্যাডমিন এবং এডিটরদের জন্য।'
+          )}
         </p>
       </div>
     );
@@ -141,14 +146,20 @@ export default function CommentsModerationPage() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Comments Moderation
+              {t('Comments Moderation', 'মন্তব্য ব্যবস্থাপনা')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {comments.length} {activeTab === 'pending' ? 'Pending' : 'Approved'}
+              {fmtNum(comments.length)}{' '}
+              {activeTab === 'pending'
+                ? t('Pending', 'অপেক্ষমাণ')
+                : t('Approved', 'অনুমোদিত')}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Review, approve, or remove reader comments submitted on news articles.
+            {t(
+              'Review, approve, or remove reader comments submitted on news articles.',
+              'সংবাদে পাঠকদের পাঠানো মন্তব্য পর্যালোচনা, অনুমোদন বা মুছে ফেলুন।'
+            )}
           </p>
         </div>
 
@@ -164,7 +175,7 @@ export default function CommentsModerationPage() {
             }`}
           >
             <Clock size={14} />
-            <span>Pending</span>
+            <span>{t('Pending', 'অপেক্ষমাণ')}</span>
           </button>
           <button
             type="button"
@@ -176,7 +187,7 @@ export default function CommentsModerationPage() {
             }`}
           >
             <CheckCircle2 size={14} />
-            <span>Approved</span>
+            <span>{t('Approved', 'অনুমোদিত')}</span>
           </button>
         </div>
       </div>
@@ -209,13 +220,15 @@ export default function CommentsModerationPage() {
       {loading ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-[13px]">
           <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-          Loading comments...
+          {t('Loading comments...', 'মন্তব্য লোড হচ্ছে...')}
         </div>
       ) : comments.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
           <MessageCircle size={32} className="mx-auto text-slate-300 mb-2.5" />
           <p className="text-[13px] font-medium text-slate-500">
-            No {activeTab} comments right now.
+            {activeTab === 'pending'
+              ? t('No pending comments right now.', 'কোনো অপেক্ষমাণ মন্তব্য নেই।')
+              : t('No approved comments right now.', 'কোনো অনুমোদিত মন্তব্য নেই।')}
           </p>
         </div>
       ) : (
@@ -235,7 +248,7 @@ export default function CommentsModerationPage() {
                       {comment.name}
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      {new Date(comment.createdAt).toLocaleDateString('en-US', {
+                      {fmtDate(comment.createdAt, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
@@ -252,7 +265,7 @@ export default function CommentsModerationPage() {
 
                 {comment.news && (
                   <div className="flex items-center gap-1.5 text-[12px] min-w-0">
-                    <span className="text-slate-400 shrink-0">Article:</span>
+                    <span className="text-slate-400 shrink-0">{t('Article:', 'সংবাদ:')}</span>
                     <Link
                       href={`/${comment.news.slug}`}
                       target="_blank"
@@ -274,7 +287,7 @@ export default function CommentsModerationPage() {
                     className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition"
                   >
                     <Check size={14} />
-                    <span>Approve</span>
+                    <span>{t('Approve', 'অনুমোদন')}</span>
                   </button>
                 ) : (
                   <button
@@ -283,7 +296,7 @@ export default function CommentsModerationPage() {
                     className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition"
                   >
                     <X size={14} />
-                    <span>Unapprove</span>
+                    <span>{t('Unapprove', 'বাতিল করুন')}</span>
                   </button>
                 )}
                 <button
@@ -292,7 +305,7 @@ export default function CommentsModerationPage() {
                   className="inline-flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[12.5px] font-semibold px-3 py-2 rounded-lg transition"
                 >
                   <Trash2 size={14} />
-                  <span>Delete</span>
+                  <span>{t('Delete', 'মুছুন')}</span>
                 </button>
               </div>
             </div>
@@ -306,9 +319,9 @@ export default function CommentsModerationPage() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Comment</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Comment', 'মন্তব্য মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Permanently delete this comment by{' '}
+                  {t('Permanently delete this comment by', 'স্থায়ীভাবে মুছে ফেলতে চান এই মন্তব্যটি —')}{' '}
                   <span className="font-semibold text-slate-800">{deleteTarget.name}</span>?
                 </p>
               </div>
@@ -327,7 +340,7 @@ export default function CommentsModerationPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -335,7 +348,7 @@ export default function CommentsModerationPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

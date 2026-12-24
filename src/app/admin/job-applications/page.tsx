@@ -19,6 +19,7 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface JobApplication {
   id: string;
@@ -53,6 +54,7 @@ interface ExperienceItem {
 }
 
 export default function AdminJobApplicationsPage() {
+  const { t, fmtNum, fmtDate } = useAdminLang();
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -152,28 +154,28 @@ export default function AdminJobApplicationsPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <UserCheck size={12} />
-            Shortlisted
+            {t('Shortlisted', 'শর্টলিস্টেড')}
           </span>
         );
       case 'REVIEWED':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             <CheckCircle size={12} />
-            Reviewed
+            {t('Reviewed', 'রিভিউড')}
           </span>
         );
       case 'REJECTED':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
             <XCircle size={12} />
-            Rejected
+            {t('Rejected', 'বাতিল')}
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <Clock size={12} />
-            Pending
+            {t('Pending', 'অপেক্ষমাণ')}
           </span>
         );
     }
@@ -188,22 +190,25 @@ export default function AdminJobApplicationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-            Job Applications
+            {t('Job Applications', 'চাকরির আবেদন')}
           </h1>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Review candidate resumes, qualifications, and application statuses.
+            {t(
+              'Review candidate resumes, qualifications, and application statuses.',
+              'আবেদনকারীদের জীবনবৃত্তান্ত, যোগ্যতা ও স্ট্যাটাস পর্যালোচনা করুন।'
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
           <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200">
-            Total: {applications.length}
+            {t(`Total: ${applications.length}`, `মোট: ${fmtNum(applications.length)}`)}
           </span>
           <span className="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg border border-amber-200">
-            Pending: {pendingCount}
+            {t(`Pending: ${pendingCount}`, `অপেক্ষমাণ: ${fmtNum(pendingCount)}`)}
           </span>
           <span className="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200">
-            Shortlisted: {shortlistedCount}
+            {t(`Shortlisted: ${shortlistedCount}`, `শর্টলিস্টেড: ${fmtNum(shortlistedCount)}`)}
           </span>
         </div>
       </div>
@@ -219,7 +224,7 @@ export default function AdminJobApplicationsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search candidate, position, or phone..."
+            placeholder={t('Search candidate, position, or phone...', 'নাম, পদবি বা মোবাইল লিখে খুঁজুন...')}
             className="w-full pl-9 pr-8 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#031662] transition"
           />
           {search && (
@@ -234,17 +239,17 @@ export default function AdminJobApplicationsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-[12px] font-semibold text-slate-500 shrink-0">Status:</label>
+          <label className="text-[12px] font-semibold text-slate-500 shrink-0">{t('Status:', 'স্ট্যাটাস:')}</label>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="flex-1 sm:flex-none bg-slate-50 border border-slate-200 text-slate-800 text-[13px] font-medium rounded-lg px-3 py-2 focus:outline-none focus:border-[#031662] cursor-pointer"
           >
-            <option value="ALL">All Applications</option>
-            <option value="PENDING">Pending</option>
-            <option value="REVIEWED">Reviewed</option>
-            <option value="SHORTLISTED">Shortlisted</option>
-            <option value="REJECTED">Rejected</option>
+            <option value="ALL">{t('All Applications', 'সব আবেদন')}</option>
+            <option value="PENDING">{t('Pending', 'অপেক্ষমাণ')}</option>
+            <option value="REVIEWED">{t('Reviewed', 'রিভিউড')}</option>
+            <option value="SHORTLISTED">{t('Shortlisted', 'শর্টলিস্টেড')}</option>
+            <option value="REJECTED">{t('Rejected', 'বাতিল')}</option>
           </select>
         </div>
       </div>
@@ -254,13 +259,13 @@ export default function AdminJobApplicationsPage() {
         {loading ? (
           <div className="p-12 text-center text-slate-400 text-[13px]">
             <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-            Loading applications...
+            {t('Loading applications...', 'আবেদন লোড হচ্ছে...')}
           </div>
         ) : filteredApps.length === 0 ? (
           <div className="p-12 text-center text-slate-400">
             <Briefcase size={30} className="mx-auto text-slate-300 mb-2.5" />
             <p className="text-[13px] font-medium text-slate-500">
-              No job applications found.
+              {t('No job applications found.', 'কোনো চাকরির আবেদন পাওয়া যায়নি।')}
             </p>
           </div>
         ) : (
@@ -294,7 +299,7 @@ export default function AdminJobApplicationsPage() {
 
                   <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
                     <span className="text-[11px] text-slate-400">
-                      {new Date(app.createdAt).toLocaleDateString('en-US', {
+                      {fmtDate(app.createdAt, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
@@ -307,13 +312,13 @@ export default function AdminJobApplicationsPage() {
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-[#031662] text-[12px] font-semibold border border-blue-100"
                       >
                         <Eye size={13} />
-                        <span>View</span>
+                        <span>{t('View', 'দেখুন')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(app)}
                         className="p-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-100"
-                        title="Delete"
+                        title={t('Delete', 'মুছুন')}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -328,12 +333,12 @@ export default function AdminJobApplicationsPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11.5px] uppercase font-semibold tracking-wider">
-                    <th className="px-5 py-3.5">Applicant</th>
-                    <th className="px-5 py-3.5">Position</th>
-                    <th className="px-5 py-3.5">Contact</th>
-                    <th className="px-5 py-3.5">Applied</th>
-                    <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Actions</th>
+                    <th className="px-5 py-3.5">{t('Applicant', 'আবেদনকারী')}</th>
+                    <th className="px-5 py-3.5">{t('Position', 'পদবি')}</th>
+                    <th className="px-5 py-3.5">{t('Contact', 'যোগাযোগ')}</th>
+                    <th className="px-5 py-3.5">{t('Applied', 'তারিখ')}</th>
+                    <th className="px-5 py-3.5">{t('Status', 'স্ট্যাটাস')}</th>
+                    <th className="px-5 py-3.5 text-right">{t('Actions', 'অ্যাকশন')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-[13px]">
@@ -414,7 +419,7 @@ export default function AdminJobApplicationsPage() {
                   {renderStatusBadge(selectedApp.status)}
                 </div>
                 <p className="text-[13px] font-medium text-[#031662] mt-0.5">
-                  Applied for: {selectedApp.position}
+                  {t('Applied for:', 'আবেদিত পদ:')} {selectedApp.position}
                 </p>
               </div>
               <button
@@ -598,27 +603,27 @@ export default function AdminJobApplicationsPage() {
 
             {/* Modal Footer Actions */}
             <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleUpdateStatus(selectedApp.id, 'SHORTLISTED')}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[12.5px] font-semibold transition"
-              >
-                Shortlist
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateStatus(selectedApp.id, 'REVIEWED')}
-                className="px-3.5 py-2 bg-[#031662] hover:bg-[#0693FF] text-white rounded-lg text-[12.5px] font-semibold transition"
-              >
-                Mark Reviewed
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateStatus(selectedApp.id, 'REJECTED')}
-                className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[12.5px] font-semibold transition"
-              >
-                Reject
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateStatus(selectedApp.id, 'SHORTLISTED')}
+                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[12.5px] font-semibold transition"
+                >
+                  {t('Shortlist', 'শর্টলিস্ট')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateStatus(selectedApp.id, 'REVIEWED')}
+                  className="px-3.5 py-2 bg-[#031662] hover:bg-[#0693FF] text-white rounded-lg text-[12.5px] font-semibold transition"
+                >
+                  {t('Mark Reviewed', 'রিভিউড করুন')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateStatus(selectedApp.id, 'REJECTED')}
+                  className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[12.5px] font-semibold transition"
+                >
+                  {t('Reject', 'বাতিল করুন')}
+                </button>
             </div>
           </div>
         </div>
@@ -630,9 +635,9 @@ export default function AdminJobApplicationsPage() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Application</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Application', 'আবেদন মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Permanently remove the application from{' '}
+                  {t('Permanently remove the application from', 'স্থায়ীভাবে আবেদনটি মুছে ফেলবেন —')}{' '}
                   <span className="font-semibold text-slate-800">{deleteTarget.fullName}</span>?
                 </p>
               </div>
@@ -651,7 +656,7 @@ export default function AdminJobApplicationsPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -659,7 +664,7 @@ export default function AdminJobApplicationsPage() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

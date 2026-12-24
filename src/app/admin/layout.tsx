@@ -27,13 +27,15 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  type LucideIcon,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { AdminLangProvider, useAdminLang } from '@/components/admin-lang-context';
 
 interface NavItem {
   name: string;
   href: string;
-  icon: any;
+  icon: LucideIcon;
   badge?: number | null;
   badgeTone?: 'amber' | 'rose';
 }
@@ -43,10 +45,11 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const router = useRouter();
+  const { lang, setLang, t, fmtNum } = useAdminLang();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
@@ -80,17 +83,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     draftNews: 0,
   });
 
-  const role = (session?.user as any)?.role || 'REPORTER';
-  const canCreatePost = ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR', 'REPORTER', 'CONTRIBUTOR'].includes(role);
+  const role = (session?.user as { role?: string } | undefined)?.role || 'REPORTER';
+  const canCreatePost = [
+    'SUPER_ADMIN',
+    'ADMIN',
+    'EDITOR',
+    'SUB_EDITOR',
+    'REPORTER',
+    'CONTRIBUTOR',
+  ].includes(role);
 
-  // Redirect Subscribers out of admin panel
   useEffect(() => {
     if (status === 'authenticated' && role === 'SUBSCRIBER') {
       router.replace('/');
     }
   }, [status, role, router]);
 
-  // Fetch count badges for sidebar
   useEffect(() => {
     if (status === 'authenticated') {
       fetch('/api/admin/counts')
@@ -104,7 +112,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [status, pathname]);
 
-  // Bypass layout wrapper on login page
   if (pathname === '/admin/login') {
     return <>{children}</>;
   }
@@ -117,15 +124,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  // Grouped, clean editorial navigation
   const navGroups: NavGroup[] = [];
 
   const deskItems: NavItem[] = [
-    { name: 'ড্যাশবোর্ড', href: '/admin', icon: LayoutDashboard },
+    { name: t('Dashboard', 'ড্যাশবোর্ড'), href: '/admin', icon: LayoutDashboard },
   ];
   if (canCreatePost) {
     deskItems.push({
-      name: 'সব পোস্ট',
+      name: t('All Posts', 'সব পোস্ট'),
       href: '/admin/news',
       icon: Newspaper,
       badge: counts.draftNews > 0 ? counts.draftNews : null,
@@ -134,46 +140,64 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
   if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
     deskItems.push(
-      { name: 'ব্রেকিং নিউজ', href: '/admin/breaking-news', icon: Radio },
-      { name: 'হোমপেজ রি-অর্ডার', href: '/admin/reorder', icon: ArrowUpDown }
+      { name: t('Breaking News', 'ব্রেকিং নিউজ'), href: '/admin/breaking-news', icon: Radio },
+      {
+        name: t('Homepage Reorder', 'হোমপেজ রি-অর্ডার'),
+        href: '/admin/reorder',
+        icon: ArrowUpDown,
+      }
     );
   }
-  navGroups.push({ label: 'সংবাদ ডেস্ক', items: deskItems });
+  navGroups.push({ label: t('News Desk', 'সংবাদ ডেস্ক'), items: deskItems });
 
   if (['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
     navGroups.push({
-      label: 'কনটেন্ট ও মিডিয়া',
+      label: t('Content & Media', 'কনটেন্ট ও মিডিয়া'),
       items: [
-        { name: 'ক্যাটাগরি', href: '/admin/categories', icon: FolderKanban },
-        { name: 'ন্যাভবার মেনু', href: '/admin/navbar-menu', icon: Globe },
-        { name: 'ফটো গ্যালারি', href: '/admin/photos', icon: ImageIcon },
-        { name: 'ভিডিও গ্যালারি', href: '/admin/videos', icon: Video },
-        { name: 'নামাজের সময়সূচি', href: '/admin/prayer-times', icon: Clock },
+        { name: t('Categories', 'ক্যাটাগরি'), href: '/admin/categories', icon: FolderKanban },
+        { name: t('Navbar Menu', 'ন্যাভবার মেনু'), href: '/admin/navbar-menu', icon: Globe },
+        { name: t('Photo Gallery', 'ফটো গ্যালারি'), href: '/admin/photos', icon: ImageIcon },
+        { name: t('Video Gallery', 'ভিডিও গ্যালারি'), href: '/admin/videos', icon: Video },
+        { name: t('Prayer Times', 'নামাজের সময়সূচি'), href: '/admin/prayer-times', icon: Clock },
       ],
     });
   }
 
   const opsItems: NavItem[] = [];
-  if (['SUPER_ADMIN', 'ADMIN', 'ADVERTISEMENT_MANAGER', 'EDITOR', 'SUB_EDITOR'].includes(role)) {
-    opsItems.push({ name: 'বিজ্ঞাপন', href: '/admin/advertisements', icon: Megaphone });
+  if (
+    ['SUPER_ADMIN', 'ADMIN', 'ADVERTISEMENT_MANAGER', 'EDITOR', 'SUB_EDITOR'].includes(role)
+  ) {
+    opsItems.push({
+      name: t('Advertisements', 'বিজ্ঞাপন'),
+      href: '/admin/advertisements',
+      icon: Megaphone,
+    });
   }
   if (['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(role)) {
     opsItems.push(
       {
-        name: 'মন্তব্য',
+        name: t('Comments', 'মন্তব্য'),
         href: '/admin/comments',
         icon: MessageSquare,
         badge: counts.pendingComments > 0 ? counts.pendingComments : null,
         badgeTone: 'rose',
       },
-      { name: 'চাকরির আবেদন', href: '/admin/job-applications', icon: Briefcase }
+      {
+        name: t('Job Applications', 'চাকরির আবেদন'),
+        href: '/admin/job-applications',
+        icon: Briefcase,
+      }
     );
   }
   if (['SUPER_ADMIN', 'ADMIN'].includes(role)) {
-    opsItems.push({ name: 'টিম ও ইউজার', href: '/admin/users', icon: Users });
+    opsItems.push({
+      name: t('Team & Users', 'টিম ও ইউজার'),
+      href: '/admin/users',
+      icon: Users,
+    });
   }
   if (opsItems.length > 0) {
-    navGroups.push({ label: 'ম্যানেজমেন্ট', items: opsItems });
+    navGroups.push({ label: t('Management', 'ম্যানেজমেন্ট'), items: opsItems });
   }
 
   const allNavItems = navGroups.flatMap((g) => g.items);
@@ -183,20 +207,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       : pathname === item.href || pathname?.startsWith(item.href + '/')
   );
 
-  let activeTitle = activeItem?.name || 'অ্যাডমিন প্যানেল';
-  if (pathname === '/admin/news/new') activeTitle = 'নতুন পোস্ট লিখুন';
-  else if (pathname?.includes('/edit')) activeTitle = 'পোস্ট এডিট করুন';
+  let activeTitle = activeItem?.name || t('Admin Panel', 'অ্যাডমিন প্যানেল');
+  if (pathname === '/admin/news/new') activeTitle = t('New Post', 'নতুন পোস্ট লিখুন');
+  else if (pathname?.includes('/edit')) activeTitle = t('Edit Post', 'পোস্ট এডিট করুন');
 
   const roleLabel = (() => {
     switch (role) {
-      case 'SUPER_ADMIN': return 'Super Admin';
-      case 'ADMIN': return 'Admin';
-      case 'EDITOR': return 'Editor';
-      case 'SUB_EDITOR': return 'Sub-Editor';
-      case 'REPORTER': return 'Reporter';
-      case 'CONTRIBUTOR': return 'Contributor';
-      case 'ADVERTISEMENT_MANAGER': return 'Ad Manager';
-      default: return 'Staff';
+      case 'SUPER_ADMIN':
+        return 'Super Admin';
+      case 'ADMIN':
+        return 'Admin';
+      case 'EDITOR':
+        return 'Editor';
+      case 'SUB_EDITOR':
+        return 'Sub-Editor';
+      case 'REPORTER':
+        return 'Reporter';
+      case 'CONTRIBUTOR':
+        return 'Contributor';
+      case 'ADVERTISEMENT_MANAGER':
+        return 'Ad Manager';
+      default:
+        return 'Staff';
     }
   })();
 
@@ -210,7 +242,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className={`admin-portal ${theme === 'dark' ? 'admin-dark' : ''} min-h-screen bg-[#f8fafc] flex text-slate-900 transition-colors duration-200`}>
+    <div
+      className={`admin-portal ${theme === 'dark' ? 'admin-dark' : ''} min-h-screen bg-[#f8fafc] flex text-slate-900 transition-colors duration-200`}
+    >
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -219,7 +253,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         />
       )}
 
-      {/* Clean Light Editorial Sidebar */}
+      {/* Editorial Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-[248px] bg-white border-r border-slate-200 flex flex-col justify-between transform transition-transform duration-200 ease-out lg:static lg:translate-x-0 shrink-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -240,16 +274,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <span className="text-[15px] font-bold tracking-tight text-[#031662] truncate">
                   NEWSphere
                 </span>
-                <span className="text-[11px] font-semibold text-slate-400">
-                  Desk
-                </span>
+                <span className="text-[11px] font-semibold text-slate-400">Desk</span>
               </div>
             </Link>
             <button
               type="button"
               className="lg:hidden text-slate-500 hover:text-slate-900 p-1 rounded-md hover:bg-slate-100"
               onClick={() => setSidebarOpen(false)}
-              aria-label="Close sidebar"
+              aria-label={t('Close sidebar', 'সাইডবার বন্ধ করুন')}
             >
               <X size={18} />
             </button>
@@ -264,7 +296,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="w-full flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold py-2 px-3 rounded-lg transition-colors"
               >
                 <Plus size={15} strokeWidth={2.4} />
-                <span>নতুন পোস্ট লিখুন</span>
+                <span>{t('New Post', 'নতুন পোস্ট লিখুন')}</span>
               </Link>
             </div>
           )}
@@ -273,7 +305,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
             {navGroups.map((group) => (
               <div key={group.label} className="space-y-1">
-                <div className="px-2.5 text-[11px] font-semibold text-slate-400 tracking-wide">
+                <div className="px-2.5 text-[11px] font-semibold text-slate-400 tracking-wide uppercase">
                   {group.label}
                 </div>
                 <div className="space-y-0.5">
@@ -302,7 +334,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                           <Icon
                             size={16}
                             strokeWidth={active ? 2.2 : 1.8}
-                            className={active ? 'text-[#031662] shrink-0' : 'text-slate-400 shrink-0'}
+                            className={
+                              active
+                                ? 'text-[#031662] shrink-0'
+                                : 'text-slate-400 shrink-0'
+                            }
                           />
                           <span className="truncate">{item.name}</span>
                         </div>
@@ -315,7 +351,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                 : 'bg-amber-50 text-amber-700 border border-amber-200/80'
                             }`}
                           >
-                            {item.badge}
+                            {fmtNum(item.badge)}
                           </span>
                         )}
                       </Link>
@@ -327,12 +363,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </nav>
         </div>
 
-        {/* Clean Minimal User Footer */}
+        {/* User Footer */}
         <div className="p-3 border-t border-slate-200 bg-slate-50/60 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[#031662] text-white flex items-center justify-center text-xs font-semibold shrink-0">
-                {session?.user?.name ? session.user.name.charAt(0).toUpperCase() : <UserIcon size={15} />}
+                {session?.user?.name ? (
+                  session.user.name.charAt(0).toUpperCase()
+                ) : (
+                  <UserIcon size={15} />
+                )}
               </div>
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-slate-900 truncate leading-tight">
@@ -346,8 +386,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <button
               type="button"
               onClick={() => signOut({ callbackUrl: '/admin/login' })}
-              title="লগ আউট"
-              aria-label="লগ আউট"
+              title={t('Log out', 'লগ আউট')}
+              aria-label={t('Log out', 'লগ আউট')}
               className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer shrink-0"
             >
               <LogOut size={16} />
@@ -358,37 +398,43 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Crisp Sticky Top Header */}
-        <header className="h-14 bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-6 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Sticky Top Header */}
+        <header className="h-14 bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-6 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200"
+              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 shrink-0"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
+              aria-label={t('Open menu', 'মেনু খুলুন')}
             >
               <Menu size={18} />
             </button>
 
             <div className="flex items-center gap-1.5 text-[13px] min-w-0">
-              <Link href="/admin" className="text-slate-400 hover:text-slate-700 hidden sm:inline">
-                ডেস্ক
+              <Link
+                href="/admin"
+                className="text-slate-400 hover:text-slate-700 hidden sm:inline shrink-0"
+              >
+                {t('Desk', 'ডেস্ক')}
               </Link>
               <ChevronRight size={13} className="text-slate-300 hidden sm:inline shrink-0" />
               <span className="font-semibold text-slate-900 truncate">{activeTitle}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Desktop Instant Post Search */}
             <form onSubmit={handleQuickSearch} className="hidden md:flex items-center relative">
-              <Search size={14} className="absolute left-2.5 text-slate-400 pointer-events-none" />
+              <Search
+                size={14}
+                className="absolute left-2.5 text-slate-400 pointer-events-none"
+              />
               <input
                 type="text"
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
-                placeholder="পোস্ট খুঁজুন..."
-                className="w-48 lg:w-64 pl-8 pr-3 py-1.5 text-[13px] bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF] transition"
+                placeholder={t('Search posts...', 'পোস্ট খুঁজুন...')}
+                className="w-44 lg:w-60 pl-8 pr-3 py-1.5 text-[13px] bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF] transition"
               />
             </form>
 
@@ -396,30 +442,70 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <button
               type="button"
               onClick={() => setMobileSearchOpen((v) => !v)}
-              title="পোস্ট খুঁজুন"
-              aria-label="Search posts"
-              className="md:hidden inline-flex items-center justify-center p-2 text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg transition-colors cursor-pointer"
+              title={t('Search posts', 'পোস্ট খুঁজুন')}
+              aria-label={t('Search posts', 'পোস্ট খুঁজুন')}
+              className="md:hidden inline-flex items-center justify-center p-1.5 text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg transition-colors cursor-pointer"
             >
               {mobileSearchOpen ? <X size={16} /> : <Search size={16} />}
             </button>
+
+            {/* Language Toggle: EN | বাংলা */}
+            <div
+              role="group"
+              aria-label={t('Dashboard Language', 'ড্যাশবোর্ডের ভাষা')}
+              className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer leading-none ${
+                  lang === 'en'
+                    ? 'bg-[#031662] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                aria-pressed={lang === 'en'}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('bn')}
+                className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer leading-none ${
+                  lang === 'bn'
+                    ? 'bg-[#031662] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                aria-pressed={lang === 'bn'}
+              >
+                বাংলা
+              </button>
+            </div>
 
             {/* Dark / Light Mode Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              title={theme === 'dark' ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+              title={
+                theme === 'dark'
+                  ? t('Switch to light mode', 'লাইট মোড চালু করুন')
+                  : t('Switch to dark mode', 'ডার্ক মোড চালু করুন')
+              }
+              aria-label={
+                theme === 'dark'
+                  ? t('Switch to light mode', 'লাইট মোড চালু করুন')
+                  : t('Switch to dark mode', 'ডার্ক মোড চালু করুন')
+              }
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
                 <>
                   <Sun size={15} className="text-amber-400" />
-                  <span className="hidden xl:inline">লাইট</span>
+                  <span className="hidden xl:inline">{t('Light', 'লাইট')}</span>
                 </>
               ) : (
                 <>
                   <Moon size={15} className="text-slate-500" />
-                  <span className="hidden xl:inline">ডার্ক</span>
+                  <span className="hidden xl:inline">{t('Dark', 'ডার্ক')}</span>
                 </>
               )}
             </button>
@@ -427,11 +513,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1 text-[12px] sm:text-[12.5px] font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2 sm:px-3 py-1.5 rounded-lg transition-colors"
+              title={t('Open live website', 'লাইভ ওয়েবসাইট দেখুন')}
             >
-              <span className="hidden sm:inline">লাইভ ওয়েবসাইট</span>
-              <span className="sm:hidden">সাইট</span>
-              <ExternalLink size={13} className="text-slate-400" />
+              <span className="hidden sm:inline">{t('Live Site', 'লাইভ ওয়েবসাইট')}</span>
+              <span className="sm:hidden sr-only">{t('Site', 'সাইট')}</span>
+              <ExternalLink size={14} className="text-slate-500 sm:text-slate-400" />
             </Link>
 
             {canCreatePost && pathname !== '/admin/news/new' && (
@@ -440,7 +527,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="hidden sm:inline-flex items-center gap-1 bg-[#031662] hover:bg-[#0693FF] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
               >
                 <Plus size={14} strokeWidth={2.4} />
-                <span>নতুন পোস্ট</span>
+                <span>{t('New Post', 'নতুন পোস্ট')}</span>
               </Link>
             )}
           </div>
@@ -451,12 +538,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="md:hidden bg-white border-b border-slate-200 px-3 py-2.5 sticky top-14 z-20">
             <form onSubmit={handleQuickSearch} className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                />
                 <input
                   type="text"
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
-                  placeholder="শিরোনাম লিখে পোস্ট খুঁজুন..."
+                  placeholder={t('Search by headline...', 'শিরোনাম লিখে পোস্ট খুঁজুন...')}
                   autoFocus
                   className="w-full pl-9 pr-3 py-2 text-[14px] bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0693FF]"
                 />
@@ -465,7 +555,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 type="submit"
                 className="bg-[#031662] text-white text-[13px] font-semibold px-3.5 py-2 rounded-lg shrink-0"
               >
-                খুঁজুন
+                {t('Search', 'খুঁজুন')}
               </button>
             </form>
           </div>
@@ -482,7 +572,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {children}
         </main>
 
-        {/* Native-Style Mobile Bottom Navigation Bar */}
+        {/* Mobile Bottom Navigation Bar */}
         <nav
           aria-label="Mobile admin navigation"
           className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-1 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))]"
@@ -495,7 +585,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               }`}
             >
               <LayoutDashboard size={19} strokeWidth={pathname === '/admin' ? 2.3 : 1.8} />
-              <span>হোম</span>
+              <span>{t('Home', 'হোম')}</span>
             </Link>
 
             <Link
@@ -505,10 +595,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               }`}
             >
               <Newspaper size={19} strokeWidth={pathname === '/admin/news' ? 2.3 : 1.8} />
-              <span>পোস্ট</span>
+              <span>{t('Posts', 'পোস্ট')}</span>
               {counts.draftNews > 0 && (
                 <span className="absolute top-0.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
-                  {counts.draftNews}
+                  {fmtNum(counts.draftNews)}
                 </span>
               )}
             </Link>
@@ -521,7 +611,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <span className="w-11 h-11 rounded-full bg-[#031662] hover:bg-[#0693FF] text-white shadow-md flex items-center justify-center transition-colors">
                   <Plus size={22} strokeWidth={2.5} />
                 </span>
-                <span className="text-[10.5px] font-semibold text-[#031662] mt-0.5">লিখুন</span>
+                <span className="text-[10.5px] font-semibold text-[#031662] mt-0.5">
+                  {t('Write', 'লিখুন')}
+                </span>
               </Link>
             ) : (
               <Link
@@ -529,7 +621,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium text-slate-500"
               >
                 <Megaphone size={19} />
-                <span>বিজ্ঞাপন</span>
+                <span>{t('Ads', 'বিজ্ঞাপন')}</span>
               </Link>
             )}
 
@@ -537,11 +629,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 href="/admin/breaking-news"
                 className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
-                  pathname?.startsWith('/admin/breaking-news') ? 'text-[#031662] font-semibold' : 'text-slate-500'
+                  pathname?.startsWith('/admin/breaking-news')
+                    ? 'text-[#031662] font-semibold'
+                    : 'text-slate-500'
                 }`}
               >
-                <Radio size={19} strokeWidth={pathname?.startsWith('/admin/breaking-news') ? 2.3 : 1.8} />
-                <span>ব্রেকিং</span>
+                <Radio
+                  size={19}
+                  strokeWidth={pathname?.startsWith('/admin/breaking-news') ? 2.3 : 1.8}
+                />
+                <span>{t('Breaking', 'ব্রেকিং')}</span>
               </Link>
             ) : (
               <Link
@@ -550,7 +647,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium text-slate-500"
               >
                 <Globe size={19} />
-                <span>সাইট</span>
+                <span>{t('Site', 'সাইট')}</span>
               </Link>
             )}
 
@@ -560,11 +657,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
             >
               <Menu size={19} />
-              <span>মেনু</span>
+              <span>{t('Menu', 'মেনু')}</span>
             </button>
           </div>
         </nav>
       </div>
     </div>
+  );
+}
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <AdminLangProvider>
+      <AdminLayoutInner>{children}</AdminLayoutInner>
+    </AdminLangProvider>
   );
 }

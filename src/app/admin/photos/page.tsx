@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Image as ImageIcon,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface GalleryPhoto {
   id: string;
@@ -20,6 +21,7 @@ interface GalleryPhoto {
 }
 
 export default function PhotoGalleryManagement() {
+  const { t, fmtNum } = useAdminLang();
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -158,14 +160,17 @@ export default function PhotoGalleryManagement() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Photo Gallery
+              {t('Photo Gallery', 'ফটো গ্যালারি')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {photos.length} Photos
+              {t(`${photos.length} Photos`, `${fmtNum(photos.length)}টি ছবি`)}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Upload editorial photos, captions, and credits for the homepage and photo gallery.
+            {t(
+              'Upload editorial photos, captions, and credits for the homepage and photo gallery.',
+              'হোমপেজ ও ফটো গ্যালারির জন্য ছবি, ক্যাপশন এবং ক্রেডিট আপলোড করুন।'
+            )}
           </p>
         </div>
       </div>
@@ -208,13 +213,13 @@ export default function PhotoGalleryManagement() {
         <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 overflow-hidden lg:sticky lg:top-20">
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
             <Camera size={16} className="text-[#031662]" />
-            <h2 className="text-[14px] font-semibold text-slate-900">Upload New Photo</h2>
+            <h2 className="text-[14px] font-semibold text-slate-900">{t('Upload New Photo', 'নতুন ছবি আপলোড করুন')}</h2>
           </div>
 
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Gallery Image <span className="text-rose-600">*</span>
+                {t('Gallery Image', 'গ্যালারি ছবি')} <span className="text-rose-600">*</span>
               </label>
               {imageUrl ? (
                 <div className="relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
@@ -223,7 +228,7 @@ export default function PhotoGalleryManagement() {
                     type="button"
                     onClick={() => setImageUrl('')}
                     className="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white p-1.5 rounded-lg transition"
-                    title="Remove photo"
+                    title={t('Remove photo', 'ছবি সরান')}
                   >
                     <X size={14} />
                   </button>
@@ -231,12 +236,12 @@ export default function PhotoGalleryManagement() {
               ) : (
                 <label className="aspect-video border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#031662] hover:bg-blue-50/30 transition bg-slate-50 px-4 text-center">
                   {uploading ? (
-                    <span className="text-[12px] font-semibold text-[#031662]">Uploading...</span>
+                    <span className="text-[12px] font-semibold text-[#031662]">{t('Uploading...', 'আপলোড হচ্ছে...')}</span>
                   ) : (
                     <>
                       <Upload size={20} className="text-slate-400 mb-1.5" />
                       <span className="text-[13px] font-semibold text-slate-700">
-                        Click to select photo
+                        {t('Click to select photo', 'ছবি নির্বাচন করতে ক্লিক করুন')}
                       </span>
                       <span className="text-[11px] text-slate-400 mt-0.5">
                         JPG, PNG, or WebP
@@ -256,13 +261,13 @@ export default function PhotoGalleryManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Caption (Optional)
+                {t('Caption (Optional)', 'ক্যাপশন (ঐচ্ছিক)')}
               </label>
               <textarea
                 rows={2}
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="Write a concise photo caption..."
+                placeholder={t('Write a concise photo caption...', 'সংক্ষিপ্ত ছবির ক্যাপশন লিখুন...')}
                 className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
               />
             </div>
@@ -270,20 +275,20 @@ export default function PhotoGalleryManagement() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                  Photo Credit (Optional)
+                  {t('Photo Credit (Optional)', 'ফটো ক্রেডিট (ঐচ্ছিক)')}
                 </label>
                 <input
                   type="text"
                   value={credit}
                   onChange={(e) => setCredit(e.target.value)}
-                  placeholder="e.g. NEWSphere / PID"
+                  placeholder={t('e.g. NEWSphere / PID', 'যেমন: NEWSphere / পিআইডি')}
                   className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
                 />
               </div>
 
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                  Sort Order
+                  {t('Sort Order', 'সাজানোর ক্রম')}
                 </label>
                 <input
                   type="number"
@@ -299,7 +304,7 @@ export default function PhotoGalleryManagement() {
               disabled={submitting || uploading}
               className="w-full bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] py-2.5 px-4 rounded-lg transition disabled:opacity-50"
             >
-              {submitting ? 'Publishing...' : 'Add to Gallery'}
+              {submitting ? t('Publishing...', 'প্রকাশ হচ্ছে...') : t('Add to Gallery', 'গ্যালারিতে যোগ করুন')}
             </button>
           </form>
         </div>
@@ -309,20 +314,22 @@ export default function PhotoGalleryManagement() {
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
               <ImageIcon size={16} className="text-slate-500" />
-              <span>Published Photos</span>
+              <span>{t('Published Photos', 'প্রকাশিত ছবি')}</span>
             </h2>
-            <span className="text-[12px] text-slate-400">{photos.length} total</span>
+            <span className="text-[12px] text-slate-400">
+              {t(`${photos.length} total`, `মোট ${fmtNum(photos.length)}টি`)}
+            </span>
           </div>
 
           <div className="p-4 sm:p-5">
             {loading ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
                 <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-                Loading gallery...
+                {t('Loading gallery...', 'গ্যালারি লোড হচ্ছে...')}
               </div>
             ) : photos.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
-                No photos uploaded yet.
+                {t('No photos uploaded yet.', 'এখনো কোনো ছবি আপলোড করা হয়নি।')}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -339,16 +346,16 @@ export default function PhotoGalleryManagement() {
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
                         />
                         <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
-                          #{photo.order}
+                          #{fmtNum(photo.order)}
                         </span>
                       </div>
                       <div className="p-3.5">
                         <p className="text-[13px] font-medium text-slate-800 line-clamp-2 leading-snug">
-                          {photo.caption || 'Untitled photo'}
+                          {photo.caption || t('Untitled photo', 'শিরোনামহীন ছবি')}
                         </p>
                         {photo.credit && (
                           <span className="text-[11px] text-slate-400 block mt-1">
-                            Credit: {photo.credit}
+                            {t('Credit:', 'ক্রেডিট:')} {photo.credit}
                           </span>
                         )}
                       </div>
@@ -360,7 +367,7 @@ export default function PhotoGalleryManagement() {
                         className="inline-flex items-center gap-1.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition"
                       >
                         <Trash2 size={14} />
-                        <span>Delete</span>
+                        <span>{t('Delete', 'মুছুন')}</span>
                       </button>
                     </div>
                   </div>
@@ -377,9 +384,9 @@ export default function PhotoGalleryManagement() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Photo</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Photo', 'ছবি মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Remove this photo from the gallery permanently?
+                  {t('Remove this photo from the gallery permanently?', 'গ্যালারি থেকে এই ছবিটি স্থায়ীভাবে মুছে ফেলবেন?')}
                 </p>
               </div>
               <button
@@ -397,7 +404,7 @@ export default function PhotoGalleryManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -405,7 +412,7 @@ export default function PhotoGalleryManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

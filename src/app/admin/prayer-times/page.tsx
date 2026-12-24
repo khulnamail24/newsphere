@@ -12,6 +12,7 @@ import {
   MapPin,
   X,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 const BD_DISTRICTS = [
   { city: 'Khulna', bn: 'খুলনা' },
@@ -30,6 +31,7 @@ const BD_DISTRICTS = [
 ];
 
 export default function PrayerTimesManagement() {
+  const { t } = useAdminLang();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [selectedCity, setSelectedCity] = useState('Khulna');
 
@@ -143,12 +145,12 @@ export default function PrayerTimesManagement() {
   };
 
   const fields = [
-    { label: 'Fajr (ফজর)', value: fajr, setter: setFajr, placeholder: '04:15' },
-    { label: 'Sunrise (সূর্যোদয়)', value: sunrise, setter: setSunrise, placeholder: '05:40' },
-    { label: 'Dhuhr (যোহর)', value: zohr, setter: setZohr, placeholder: '12:15' },
-    { label: 'Asr (আসর)', value: asr, setter: setAsr, placeholder: '15:30' },
-    { label: 'Maghrib (মাগরিব)', value: magrib, setter: setMagrib, placeholder: '18:48' },
-    { label: 'Isha (এশা)', value: esha, setter: setEsha, placeholder: '20:15' },
+    { label: t('Fajr', 'ফজর'), value: fajr, setter: setFajr, placeholder: '04:15' },
+    { label: t('Sunrise', 'সূর্যোদয়'), value: sunrise, setter: setSunrise, placeholder: '05:40' },
+    { label: t('Dhuhr', 'যোহর'), value: zohr, setter: setZohr, placeholder: '12:15' },
+    { label: t('Asr', 'আসর'), value: asr, setter: setAsr, placeholder: '15:30' },
+    { label: t('Maghrib', 'মাগরিব'), value: magrib, setter: setMagrib, placeholder: '18:48' },
+    { label: t('Isha', 'এশা'), value: esha, setter: setEsha, placeholder: '20:15' },
   ];
 
   return (
@@ -156,10 +158,13 @@ export default function PrayerTimesManagement() {
       {/* Page Header */}
       <div className="pb-4 border-b border-slate-200">
         <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-          Prayer Times
+          {t('Prayer Times', 'নামাজের সময়সূচি')}
         </h1>
         <p className="text-[13px] text-slate-500 mt-0.5">
-          Fetch live Bangladesh district timings or enter custom schedules for the public sidebar widget.
+          {t(
+            'Fetch live Bangladesh district timings or enter custom schedules for the public sidebar widget.',
+            'বাংলাদেশের জেলার লাইভ সময়সূচি আনুন অথবা সাইডবার উইজেটের জন্য কাস্টম সময় সেট করুন।'
+          )}
         </p>
       </div>
 
@@ -202,7 +207,7 @@ export default function PrayerTimesManagement() {
           <div className="w-full sm:w-auto">
             <label className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-700 mb-1.5">
               <Calendar size={13} className="text-slate-500" />
-              <span>Schedule Date</span>
+              <span>{t('Schedule Date', 'তারিখ নির্বাচন')}</span>
             </label>
             <input
               type="date"
@@ -216,7 +221,7 @@ export default function PrayerTimesManagement() {
             <div className="flex-1 sm:flex-none">
               <label className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-700 mb-1.5">
                 <MapPin size={13} className="text-slate-500" />
-                <span>BD District</span>
+                <span>{t('BD District', 'জেলা')}</span>
               </label>
               <select
                 value={selectedCity}
@@ -238,7 +243,7 @@ export default function PrayerTimesManagement() {
               className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-blue-50 text-[#031662] font-semibold text-[13px] px-3.5 py-2 rounded-lg border border-slate-200 hover:border-blue-200 transition shrink-0 disabled:opacity-50"
             >
               <RefreshCw size={14} className={fetchingLive ? 'animate-spin' : ''} />
-              <span>{fetchingLive ? 'Fetching...' : 'Fetch Live'}</span>
+              <span>{fetchingLive ? t('Fetching...', 'লোড হচ্ছে...') : t('Fetch Live', 'লাইভ সময় আনুন')}</span>
             </button>
           </div>
         </div>
@@ -248,15 +253,17 @@ export default function PrayerTimesManagement() {
           {loading ? (
             <div className="text-center py-12 text-slate-400 text-[13px]">
               <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-              Loading prayer schedule...
+              {t('Loading prayer schedule...', 'নামাজের সময়সূচি লোড হচ্ছে...')}
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="bg-blue-50 border border-blue-100 rounded-lg px-3.5 py-2.5 text-[12px] text-blue-800 flex items-start gap-2">
                 <Info size={15} className="shrink-0 mt-0.5 text-blue-600" />
                 <span>
-                  Use 24-hour or standard time strings (e.g. <strong>04:15</strong>,{' '}
-                  <strong>18:48</strong>). Saved timings immediately update the homepage widget.
+                  {t(
+                    'Use 24-hour or standard time strings (e.g. 04:15, 18:48). Saved timings immediately update the homepage widget.',
+                    'সময় ২৪ ঘণ্টা বা সাধারণ ফরম্যাটে লিখুন (যেমন: 04:15, 18:48)। সেভ করলে হোমপেজের উইজেট তাৎক্ষণিক আপডেট হবে।'
+                  )}
                 </span>
               </div>
 
@@ -281,7 +288,8 @@ export default function PrayerTimesManagement() {
 
               <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <span className="text-[12px] text-slate-500">
-                  Editing schedule for <strong className="text-slate-700">{date}</strong>
+                  {t('Editing schedule for', 'সম্পাদনা করা হচ্ছে:')}{' '}
+                  <strong className="text-slate-700">{date}</strong>
                 </span>
                 <button
                   type="submit"
@@ -289,7 +297,7 @@ export default function PrayerTimesManagement() {
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] px-5 py-2.5 rounded-lg transition disabled:opacity-50"
                 >
                   <Save size={15} />
-                  <span>{submitting ? 'Saving...' : 'Save Schedule'}</span>
+                  <span>{submitting ? t('Saving...', 'সেভ হচ্ছে...') : t('Save Schedule', 'সময়সূচি সেভ করুন')}</span>
                 </button>
               </div>
             </form>

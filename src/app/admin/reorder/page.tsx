@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import SafeImage from '@/components/safe-image';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface NewsItem {
   id: string;
@@ -52,6 +53,7 @@ const toBn = (num: number | string) => {
 };
 
 export default function AdminReorderPage() {
+  const { t, fmtNum } = useAdminLang();
   const [selectedCategory, setSelectedCategory] = useState<string>('top_news');
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
@@ -80,10 +82,10 @@ export default function AdminReorderPage() {
         setSavedIds(data.savedIds || []);
         setHasUnsavedChanges(false);
       } else {
-        setMessage({ type: 'error', text: data.error || 'সংবাদ লোড করতে সমস্যা হয়েছে।' });
+        setMessage({ type: 'error', text: data.error || t('Failed to load articles.', 'সংবাদ লোড করতে সমস্যা হয়েছে।') });
       }
     } catch {
-      setMessage({ type: 'error', text: 'সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে।' });
+      setMessage({ type: 'error', text: t('Could not connect to server.', 'সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে।') });
     } finally {
       setLoading(false);
     }
@@ -150,10 +152,10 @@ export default function AdminReorderPage() {
         setMessage({ type: 'success', text: data.message });
         await fetchReorderData('top_news');
       } else {
-        setMessage({ type: 'error', text: data.error || 'অ্যাকশন ব্যর্থ হয়েছে।' });
+        setMessage({ type: 'error', text: data.error || t('Action failed.', 'অ্যাকশন ব্যর্থ হয়েছে।') });
       }
     } catch {
-      setMessage({ type: 'error', text: 'সার্ভারে সমস্যা হয়েছে।' });
+      setMessage({ type: 'error', text: t('Server error occurred.', 'সার্ভারে সমস্যা হয়েছে।') });
     } finally {
       setSaving(false);
     }
@@ -174,14 +176,14 @@ export default function AdminReorderPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: 'success', text: data.message || 'নতুন ক্রম সফলভাবে সেভ হয়েছে!' });
+        setMessage({ type: 'success', text: data.message || t('New order saved successfully!', 'নতুন ক্রম সফলভাবে সেভ হয়েছে!') });
         setHasUnsavedChanges(false);
         await fetchReorderData(selectedCategory);
       } else {
-        setMessage({ type: 'error', text: data.error || 'সেভ করতে সমস্যা হয়েছে।' });
+        setMessage({ type: 'error', text: data.error || t('Failed to save order.', 'সেভ করতে সমস্যা হয়েছে।') });
       }
     } catch {
-      setMessage({ type: 'error', text: 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।' });
+      setMessage({ type: 'error', text: t('Could not connect to server.', 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।') });
     } finally {
       setSaving(false);
     }
@@ -205,10 +207,10 @@ export default function AdminReorderPage() {
         setMessage({ type: 'success', text: data.message });
         await fetchReorderData(selectedCategory);
       } else {
-        setMessage({ type: 'error', text: data.error || 'রিসেট ব্যর্থ হয়েছে।' });
+        setMessage({ type: 'error', text: data.error || t('Reset failed.', 'রিসেট ব্যর্থ হয়েছে।') });
       }
     } catch {
-      setMessage({ type: 'error', text: 'সার্ভারে সমস্যা হয়েছে।' });
+      setMessage({ type: 'error', text: t('Server error occurred.', 'সার্ভারে সমস্যা হয়েছে।') });
     } finally {
       setSaving(false);
     }
@@ -240,10 +242,13 @@ export default function AdminReorderPage() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-            হোমপেজ রি-অর্ডার ও টপ নিউজ
+            {t('Homepage Reorder & Top News', 'হোমপেজ রি-অর্ডার ও টপ নিউজ')}
           </h1>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            ড্র্যাগ করে বা ↑ / ↓ / লিড বাটন দিয়ে হোমপেজের প্রধান সংবাদ ও ক্যাটাগরির ক্রম সাজান।
+            {t(
+              'Drag items or use Up/Down/Lead buttons to arrange homepage lead and category order.',
+              'ড্র্যাগ করে বা ↑ / ↓ / লিড বাটন দিয়ে হোমপেজের প্রধান সংবাদ ও ক্যাটাগরির ক্রম সাজান।'
+            )}
           </p>
         </div>
 
@@ -253,8 +258,8 @@ export default function AdminReorderPage() {
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="w-full sm:w-64 bg-white border border-slate-200 rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-800 focus:outline-none focus:border-[#0693FF]"
           >
-            <option value="top_news">★ টপ নিউজ (হোমপেজ লিড + ৯টি)</option>
-            <optgroup label="হোমপেজ ক্যাটাগরি">
+            <option value="top_news">{t('★ Top News (Lead + 9)', '★ টপ নিউজ (হোমপেজ লিড + ৯টি)')}</option>
+            <optgroup label={t('Homepage Categories', 'হোমপেজ ক্যাটাগরি')}>
               {mainCategories.map((cat) => (
                 <option key={cat.id} value={cat.slug}>
                   {cat.name}
@@ -262,7 +267,7 @@ export default function AdminReorderPage() {
               ))}
             </optgroup>
             {otherCategories.length > 0 && (
-              <optgroup label="অন্যান্য ক্যাটাগরি">
+              <optgroup label={t('Other Categories', 'অন্যান্য ক্যাটাগরি')}>
                 {otherCategories.map((cat) => (
                   <option key={cat.id} value={cat.slug}>
                     {cat.name}
@@ -280,7 +285,7 @@ export default function AdminReorderPage() {
               className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-medium rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw size={14} />
-              <span>রিসেট</span>
+              <span>{t('Reset', 'রিসেট')}</span>
             </button>
 
             <button
@@ -294,7 +299,13 @@ export default function AdminReorderPage() {
               }`}
             >
               <Save size={14} />
-              <span>{saving ? 'সেভ হচ্ছে...' : hasUnsavedChanges ? 'পরিবর্তন সেভ করুন' : 'সেভ করুন'}</span>
+              <span>
+                {saving
+                  ? t('Saving...', 'সেভ হচ্ছে...')
+                  : hasUnsavedChanges
+                  ? t('Save Changes', 'পরিবর্তন সেভ করুন')
+                  : t('Save', 'সেভ করুন')}
+              </span>
             </button>
           </div>
         </div>
@@ -329,27 +340,41 @@ export default function AdminReorderPage() {
           <div className="flex items-center gap-2">
             <h2 className="text-[14.5px] font-bold text-slate-900">
               {isTopMode
-                ? `সিলেক্ট করা টপ নিউজ (${toBn(newsList.length)}/১০টি)`
-                : `ক্যাটাগরি ক্রম (${toBn(newsList.length)}টি)`}
+                ? t(
+                    `Selected Top News (${newsList.length}/10)`,
+                    `সিলেক্ট করা টপ নিউজ (${fmtNum(newsList.length)}/১০টি)`
+                  )
+                : t(
+                    `Category Order (${newsList.length})`,
+                    `ক্যাটাগরি ক্রম (${fmtNum(newsList.length)}টি)`
+                  )}
             </h2>
             {hasUnsavedChanges && (
               <span className="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 font-semibold px-2 py-0.5 rounded-md">
-                সেভ করা হয়নি
+                {t('Unsaved', 'সেভ করা হয়নি')}
               </span>
             )}
           </div>
           <span className="text-[12px] text-slate-500">
-            {isTopMode ? 'শুধু এই তালিকার নিউজই হোমপেজের টপে দেখাবে' : 'প্রথম ৫টি হোমপেজের ব্লকে দেখায়'}
+            {isTopMode
+              ? t('Only articles in this list appear at the top of homepage', 'শুধু এই তালিকার নিউজই হোমপেজের টপে দেখাবে')
+              : t('First 5 items appear in the homepage block', 'প্রথম ৫টি হোমপেজের ব্লকে দেখায়')}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-[13px] text-slate-500">লোড হচ্ছে...</div>
+          <div className="p-10 text-center text-[13px] text-slate-500">{t('Loading...', 'লোড হচ্ছে...')}</div>
         ) : newsList.length === 0 ? (
           <div className="p-10 text-center text-[13px] text-slate-500">
             {isTopMode
-              ? 'কোনো টপ নিউজ সিলেক্ট করা নেই। নিচের তালিকা থেকে “Top করুন” বা “লিড” ক্লিক করে যোগ করুন।'
-              : 'এই ক্যাটাগরিতে কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।'}
+              ? t(
+                  'No top news selected. Click "Add Top" or "Lead" below to pin articles.',
+                  'কোনো টপ নিউজ সিলেক্ট করা নেই। নিচের তালিকা থেকে “Top করুন” বা “লিড” ক্লিক করে যোগ করুন।'
+                )
+              : t(
+                  'No published articles found in this category.',
+                  'এই ক্যাটাগরিতে কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।'
+                )}
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -383,8 +408,8 @@ export default function AdminReorderPage() {
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      <span>{toBn(index + 1)}</span>
-                      {isLead && <span className="text-[8.5px] leading-none">লিড</span>}
+                      <span>{fmtNum(index + 1)}</span>
+                      {isLead && <span className="text-[8.5px] leading-none">{t('LEAD', 'লিড')}</span>}
                     </div>
 
                     <div className="w-16 h-11 shrink-0 bg-slate-100 overflow-hidden border border-slate-200">
@@ -410,7 +435,7 @@ export default function AdminReorderPage() {
                                 : 'bg-slate-100 text-slate-500'
                             }`}
                           >
-                            {isPinned ? 'পিন করা' : 'অটো'}
+                            {isPinned ? t('Pinned', 'পিন করা') : t('Auto', 'অটো')}
                           </span>
                         )}
                       </div>
@@ -426,7 +451,7 @@ export default function AdminReorderPage() {
                       type="button"
                       onClick={() => moveItem(index, -1)}
                       disabled={index === 0}
-                      title="উপরে তুলুন"
+                      title={t('Move up', 'উপরে তুলুন')}
                       className="p-2 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 text-slate-700 transition cursor-pointer"
                     >
                       <ArrowUp size={14} />
@@ -436,7 +461,7 @@ export default function AdminReorderPage() {
                       type="button"
                       onClick={() => moveItem(index, 1)}
                       disabled={index === newsList.length - 1}
-                      title="নিচে নামান"
+                      title={t('Move down', 'নিচে নামান')}
                       className="p-2 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 text-slate-700 transition cursor-pointer"
                     >
                       <ArrowDown size={14} />
@@ -449,7 +474,7 @@ export default function AdminReorderPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[12px] font-semibold transition cursor-pointer"
                       >
                         <Star size={12} />
-                        <span>লিড</span>
+                        <span>{t('Lead', 'লিড')}</span>
                       </button>
                     )}
 
@@ -461,7 +486,7 @@ export default function AdminReorderPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-[12px] font-semibold transition cursor-pointer"
                       >
                         <X size={12} />
-                        <span>Untop</span>
+                        <span>{t('Untop', 'আনটপ')}</span>
                       </button>
                     )}
                   </div>
@@ -478,10 +503,13 @@ export default function AdminReorderPage() {
           <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-[15px] font-bold text-slate-900">
-                সব প্রকাশিত সংবাদ থেকে Top / Untop করুন
+                {t('Pin / Unpin from Published Articles', 'সব প্রকাশিত সংবাদ থেকে Top / Untop করুন')}
               </h2>
               <p className="text-[12px] text-slate-500 mt-0.5">
-                যেকোনো সংবাদ খুঁজে ১ ক্লিকে টপ নিউজে যোগ অথবা প্রধান লিড করুন।
+                {t(
+                  'Search any published article and add it to Top News or set it as Lead (#1).',
+                  'যেকোনো সংবাদ খুঁজে ১ ক্লিকে টপ নিউজে যোগ অথবা প্রধান লিড করুন।'
+                )}
               </p>
             </div>
             <div className="relative w-full sm:w-72">
@@ -490,7 +518,7 @@ export default function AdminReorderPage() {
                 type="text"
                 value={poolSearch}
                 onChange={(e) => setPoolSearch(e.target.value)}
-                placeholder="শিরোনাম বা ক্যাটাগরি খুঁজুন..."
+                placeholder={t('Search headline or category...', 'শিরোনাম বা ক্যাটাগরি খুঁজুন...')}
                 className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-[13px] focus:bg-white focus:outline-none focus:border-[#0693FF]"
               />
             </div>
@@ -522,7 +550,7 @@ export default function AdminReorderPage() {
                         )}
                         {isAlreadyTop && (
                           <span className="text-[10.5px] font-semibold bg-[#031662] text-white px-1.5 py-0.5 rounded tabular-nums">
-                            TOP #{toBn(rankIndex + 1)}
+                            {t(`TOP #${rankIndex + 1}`, `TOP #${fmtNum(rankIndex + 1)}`)}
                           </span>
                         )}
                       </div>
@@ -541,7 +569,7 @@ export default function AdminReorderPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[12px] font-semibold transition cursor-pointer"
                       >
                         <Star size={12} />
-                        <span>লিড (#১)</span>
+                        <span>{t('Lead (#1)', 'লিড (#১)')}</span>
                       </button>
                     )}
 
@@ -553,7 +581,7 @@ export default function AdminReorderPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-[12px] font-semibold transition cursor-pointer"
                       >
                         <X size={12} />
-                        <span>Untop</span>
+                        <span>{t('Untop', 'আনটপ')}</span>
                       </button>
                     ) : (
                       <button
@@ -563,7 +591,7 @@ export default function AdminReorderPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#031662] hover:bg-[#0693FF] text-white text-[12px] font-semibold transition cursor-pointer"
                       >
                         <Plus size={12} />
-                        <span>Top করুন</span>
+                        <span>{t('Add Top', 'Top করুন')}</span>
                       </button>
                     )}
                   </div>
@@ -584,9 +612,12 @@ export default function AdminReorderPage() {
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-5 space-y-4"
           >
-            <h3 className="text-[16px] font-bold text-slate-900">ক্রম রিসেট করবেন?</h3>
+            <h3 className="text-[16px] font-bold text-slate-900">{t('Reset order?', 'ক্রম রিসেট করবেন?')}</h3>
             <p className="text-[13.5px] text-slate-600">
-              এই সেকশনের ম্যানুয়াল ক্রম রিসেট হয়ে সর্বশেষ সময় অনুযায়ী সাজানো হবে।
+              {t(
+                'Manual ordering for this section will be cleared and revert to latest published time.',
+                'এই সেকশনের ম্যানুয়াল ক্রম রিসেট হয়ে সর্বশেষ সময় অনুযায়ী সাজানো হবে।'
+              )}
             </p>
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
@@ -594,14 +625,14 @@ export default function AdminReorderPage() {
                 onClick={() => setConfirmReset(false)}
                 className="px-4 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
-                বাতিল
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
                 onClick={handleResetOrder}
                 className="px-4 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
               >
-                রিসেট করুন
+                {t('Reset Order', 'রিসেট করুন')}
               </button>
             </div>
           </div>

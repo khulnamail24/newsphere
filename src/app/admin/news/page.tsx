@@ -16,6 +16,7 @@ import {
   Save,
 } from 'lucide-react';
 import SafeImage from '@/components/safe-image';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface NewsItem {
   id: string;
@@ -58,6 +59,7 @@ const formatWPDate = (dateStr?: string | null) => {
 };
 
 export default function NewsManagementList() {
+  const { t, fmtNum } = useAdminLang();
   const [news, setNews] = useState<NewsItem[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -183,7 +185,7 @@ export default function NewsManagementList() {
     action: 'top' | 'untop' | 'make_lead'
   ) => {
     if (action !== 'untop' && newsItem.status !== 'PUBLISHED') {
-      alert('শুধুমাত্র প্রকাশিত (Published) সংবাদই Top বা Lead করা যাবে।');
+      alert(t('Only published articles can be set as Top or Lead.', 'শুধুমাত্র প্রকাশিত (Published) সংবাদই Top বা Lead করা যাবে।'));
       return;
     }
 
@@ -207,10 +209,10 @@ export default function NewsManagementList() {
           await fetchTopNewsIds();
         }
       } else {
-        alert(data.error || 'অপারেশন সম্পন্ন করতে সমস্যা হয়েছে।');
+        alert(data.error || t('Failed to complete action.', 'অপারেশন সম্পন্ন করতে সমস্যা হয়েছে।'));
       }
     } catch {
-      alert('সার্ভারে সমস্যা হয়েছে');
+      alert(t('Server error occurred.', 'সার্ভারে সমস্যা হয়েছে'));
     } finally {
       setTopActionId(null);
     }
@@ -230,19 +232,19 @@ export default function NewsManagementList() {
       if (res.ok) {
         await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
         setActionNotice({
-          message: 'পোস্টটি Trash-এ পাঠানো হয়েছে।',
+          message: t('Post moved to Trash.', 'পোস্টটি Trash-এ পাঠানো হয়েছে।'),
           tone: 'success',
           undoId: item.id,
           undoStatus: item.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
         });
       } else {
         setActionNotice({
-          message: data.error || 'পোস্টটি Trash-এ পাঠানো যায়নি।',
+          message: data.error || t('Could not move post to Trash.', 'পোস্টটি Trash-এ পাঠানো যায়নি।'),
           tone: 'error',
         });
       }
     } catch {
-      setActionNotice({ message: 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।', tone: 'error' });
+      setActionNotice({ message: t('Could not connect to server.', 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।'), tone: 'error' });
     } finally {
       setBusyRowId(null);
     }
@@ -264,18 +266,18 @@ export default function NewsManagementList() {
         setActionNotice({
           message:
             restoreStatus === 'PUBLISHED'
-              ? 'পোস্টটি সফলভাবে ফিরিয়ে এনে প্রকাশ করা হয়েছে!'
-              : 'পোস্টটি ড্রাফটে ফিরিয়ে আনা হয়েছে!',
+              ? t('Post restored and published!', 'পোস্টটি সফলভাবে ফিরিয়ে এনে প্রকাশ করা হয়েছে!')
+              : t('Post restored to Draft!', 'পোস্টটি ড্রাফটে ফিরিয়ে আনা হয়েছে!'),
           tone: 'success',
         });
       } else {
         setActionNotice({
-          message: data.error || 'পোস্ট ফিরিয়ে আনতে সমস্যা হয়েছে।',
+          message: data.error || t('Failed to restore post.', 'পোস্ট ফিরিয়ে আনতে সমস্যা হয়েছে।'),
           tone: 'error',
         });
       }
     } catch {
-      setActionNotice({ message: 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।', tone: 'error' });
+      setActionNotice({ message: t('Could not connect to server.', 'সার্ভারে সংযোগ করতে সমস্যা হয়েছে।'), tone: 'error' });
     } finally {
       setBusyRowId(null);
     }
@@ -284,9 +286,12 @@ export default function NewsManagementList() {
   // Permanently delete a single post (with clean in-app confirmation modal)
   const handlePermanentDelete = (item: NewsItem) => {
     setConfirmModal({
-      title: 'স্থায়ীভাবে মুছে ফেলবেন?',
-      message: `"${item.title}" পোস্টটি স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না।`,
-      confirmLabel: 'স্থায়ীভাবে মুছুন',
+      title: t('Delete permanently?', 'স্থায়ীভাবে মুছে ফেলবেন?'),
+      message: t(
+        `"${item.title}" will be permanently deleted. This cannot be undone.`,
+        `"${item.title}" পোস্টটি স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না।`
+      ),
+      confirmLabel: t('Delete Permanently', 'স্থায়ীভাবে মুছুন'),
       onConfirm: async () => {
         setBusyRowId(item.id);
         try {
@@ -294,12 +299,12 @@ export default function NewsManagementList() {
           const data = await res.json().catch(() => ({}));
           if (res.ok) {
             await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
-            setActionNotice({ message: 'পোস্টটি স্থায়ীভাবে মুছে ফেলা হয়েছে।', tone: 'success' });
+            setActionNotice({ message: t('Post permanently deleted.', 'পোস্টটি স্থায়ীভাবে মুছে ফেলা হয়েছে।'), tone: 'success' });
           } else {
-            setActionNotice({ message: data.error || 'পোস্ট ডিলিট করতে ব্যর্থ হয়েছে।', tone: 'error' });
+            setActionNotice({ message: data.error || t('Failed to delete post.', 'পোস্ট ডিলিট করতে ব্যর্থ হয়েছে।'), tone: 'error' });
           }
         } catch {
-          setActionNotice({ message: 'একটি সমস্যা ঘটেছে।', tone: 'error' });
+          setActionNotice({ message: t('An error occurred.', 'একটি সমস্যা ঘটেছে।'), tone: 'error' });
         } finally {
           setBusyRowId(null);
         }
@@ -311,9 +316,12 @@ export default function NewsManagementList() {
   const handleEmptyTrash = () => {
     if (trashCount === 0) return;
     setConfirmModal({
-      title: 'Trash সম্পূর্ণ খালি করবেন?',
-      message: `Trash-এ থাকা সব ${toBn(trashCount)}টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না।`,
-      confirmLabel: 'সব মুছে ফেলুন',
+      title: t('Empty entire Trash?', 'Trash সম্পূর্ণ খালি করবেন?'),
+      message: t(
+        `All ${trashCount} trashed posts will be permanently deleted. This cannot be undone.`,
+        `Trash-এ থাকা সব ${fmtNum(trashCount)}টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না।`
+      ),
+      confirmLabel: t('Delete All', 'সব মুছে ফেলুন'),
       onConfirm: async () => {
         setBulkDeleting(true);
         try {
@@ -328,14 +336,17 @@ export default function NewsManagementList() {
             setPage(1);
             await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
             setActionNotice({
-              message: `Trash থেকে ${toBn(data.deletedCount ?? trashCount)}টি পোস্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`,
+              message: t(
+                `Permanently deleted ${data.deletedCount ?? trashCount} posts from Trash.`,
+                `Trash থেকে ${fmtNum(data.deletedCount ?? trashCount)}টি পোস্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`
+              ),
               tone: 'success',
             });
           } else {
-            setActionNotice({ message: data.error || 'Trash খালি করতে সমস্যা হয়েছে।', tone: 'error' });
+            setActionNotice({ message: data.error || t('Failed to empty Trash.', 'Trash খালি করতে সমস্যা হয়েছে।'), tone: 'error' });
           }
         } catch {
-          setActionNotice({ message: 'সার্ভারে সমস্যা হয়েছে।', tone: 'error' });
+          setActionNotice({ message: t('Server error occurred.', 'সার্ভারে সমস্যা হয়েছে।'), tone: 'error' });
         } finally {
           setBulkDeleting(false);
         }
@@ -346,17 +357,23 @@ export default function NewsManagementList() {
   const handleBulkDelete = (deleteAllAcrossPages = false) => {
     const countToDelete = deleteAllAcrossPages ? total : selectedIds.length;
     if (countToDelete === 0) {
-      setActionNotice({ message: 'অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।', tone: 'error' });
+      setActionNotice({ message: t('Please select at least one post.', 'অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।'), tone: 'error' });
       return;
     }
 
     const isTrashView = statusFilter === 'TRASHED';
     setConfirmModal({
-      title: isTrashView ? 'স্থায়ীভাবে ডিলিট করবেন?' : 'পোস্টগুলো ডিলিট করবেন?',
+      title: isTrashView ? t('Delete permanently?', 'স্থায়ীভাবে ডিলিট করবেন?') : t('Delete selected posts?', 'পোস্টগুলো ডিলিট করবেন?'),
       message: deleteAllAcrossPages
-        ? `সতর্কতা! সব ${toBn(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না!`
-        : `নির্বাচিত ${toBn(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে।`,
-      confirmLabel: 'স্থায়ীভাবে মুছুন',
+        ? t(
+            `Warning! All ${countToDelete} matching posts will be permanently deleted. This cannot be undone!`,
+            `সতর্কতা! সব ${fmtNum(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে। এটি আর ফিরিয়ে আনা যাবে না!`
+          )
+        : t(
+            `${countToDelete} selected posts will be permanently deleted.`,
+            `নির্বাচিত ${fmtNum(countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হবে।`
+          ),
+      confirmLabel: t('Delete Permanently', 'স্থায়ীভাবে মুছুন'),
       onConfirm: async () => {
         setBulkDeleting(true);
         try {
@@ -384,14 +401,17 @@ export default function NewsManagementList() {
             }
             await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
             setActionNotice({
-              message: `সফলভাবে ${toBn(data.deletedCount ?? countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`,
+              message: t(
+                `Successfully deleted ${data.deletedCount ?? countToDelete} posts.`,
+                `সফলভাবে ${fmtNum(data.deletedCount ?? countToDelete)} টি পোস্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`
+              ),
               tone: 'success',
             });
           } else {
-            setActionNotice({ message: data.error || 'পোস্টগুলো মুছে ফেলতে ব্যর্থ হয়েছে।', tone: 'error' });
+            setActionNotice({ message: data.error || t('Failed to delete posts.', 'পোস্টগুলো মুছে ফেলতে ব্যর্থ হয়েছে।'), tone: 'error' });
           }
         } catch {
-          setActionNotice({ message: 'পোস্টগুলো মুছে ফেলার সময় সমস্যা হয়েছে।', tone: 'error' });
+          setActionNotice({ message: t('Error while deleting posts.', 'পোস্টগুলো মুছে ফেলার সময় সমস্যা হয়েছে।'), tone: 'error' });
         } finally {
           setBulkDeleting(false);
         }
@@ -401,11 +421,11 @@ export default function NewsManagementList() {
 
   const handleBulkApply = async () => {
     if (!selectAllMatching && selectedIds.length === 0) {
-      setActionNotice({ message: 'অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।', tone: 'error' });
+      setActionNotice({ message: t('Please select at least one post.', 'অনুগ্রহ করে অন্তত একটি পোস্ট নির্বাচন করুন।'), tone: 'error' });
       return;
     }
     if (!bulkAction) {
-      setActionNotice({ message: 'অনুগ্রহ করে একটি Bulk action নির্বাচন করুন।', tone: 'error' });
+      setActionNotice({ message: t('Please choose a bulk action.', 'অনুগ্রহ করে একটি Bulk action নির্বাচন করুন।'), tone: 'error' });
       return;
     }
 
@@ -427,7 +447,7 @@ export default function NewsManagementList() {
         setBulkAction('');
         await Promise.all([fetchNewsList(), fetchTopNewsIds()]);
         setActionNotice({
-          message: `${toBn(movedCount)} টি পোস্ট Trash-এ পাঠানো হয়েছে।`,
+          message: t(`${movedCount} posts moved to Trash.`, `${fmtNum(movedCount)} টি পোস্ট Trash-এ পাঠানো হয়েছে।`),
           tone: 'success',
         });
       } finally {
@@ -450,7 +470,7 @@ export default function NewsManagementList() {
         setBulkAction('');
         await fetchNewsList();
         setActionNotice({
-          message: `${toBn(updatedCount)} টি পোস্ট আপডেট করা হয়েছে।`,
+          message: t(`${updatedCount} posts updated.`, `${fmtNum(updatedCount)} টি পোস্ট আপডেট করা হয়েছে।`),
           tone: 'success',
         });
       } finally {
@@ -492,10 +512,10 @@ export default function NewsManagementList() {
         await fetchNewsList();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(err.error || 'Quick edit আপডেট করতে ব্যর্থ হয়েছে।');
+        alert(err.error || t('Quick edit update failed.', 'Quick edit আপডেট করতে ব্যর্থ হয়েছে।'));
       }
     } catch {
-      alert('সংবাদ আপডেট করতে সমস্যা হয়েছে।');
+      alert(t('Failed to update post.', 'সংবাদ আপডেট করতে সমস্যা হয়েছে।'));
     } finally {
       setQuickEditSaving(false);
     }
@@ -525,12 +545,12 @@ export default function NewsManagementList() {
       {/* WordPress Top Page Title Bar */}
       <div className="flex items-center justify-between mb-2 pr-2 sm:pr-3">
         <div className="flex items-center gap-2.5">
-          <h1 className="text-2xl font-normal text-[#1d2327]">Posts</h1>
+          <h1 className="text-2xl font-normal text-[#1d2327]">{t('Posts', 'সব পোস্ট')}</h1>
           <Link
             href="/admin/news/new"
             className="border border-[#2271b1] text-[#2271b1] hover:bg-[#2271b1] hover:text-white font-semibold text-xs px-2.5 py-0.5 rounded-[3px] bg-[#f6f7f7] transition"
           >
-            Add Post
+            {t('Add Post', 'নতুন পোস্ট')}
           </Link>
         </div>
       </div>
@@ -550,7 +570,7 @@ export default function NewsManagementList() {
                 : 'text-[#2271b1] hover:text-[#135e96]'
             }`}
           >
-            All <span className="text-[#50575e]">({toBn(allCount)})</span>
+            {t('All', 'সব')} <span className="text-[#50575e]">({fmtNum(allCount)})</span>
           </button>
           <span>|</span>
           <button
@@ -565,7 +585,7 @@ export default function NewsManagementList() {
                 : 'text-[#2271b1] hover:text-[#135e96]'
             }`}
           >
-            Published <span className="text-[#50575e]">({toBn(publishedCount)})</span>
+            {t('Published', 'প্রকাশিত')} <span className="text-[#50575e]">({fmtNum(publishedCount)})</span>
           </button>
           <span>|</span>
           <button
@@ -580,7 +600,7 @@ export default function NewsManagementList() {
                 : 'text-[#2271b1] hover:text-[#135e96]'
             }`}
           >
-            Draft <span className="text-[#50575e]">({toBn(draftCount)})</span>
+            {t('Draft', 'ড্রাফট')} <span className="text-[#50575e]">({fmtNum(draftCount)})</span>
           </button>
           <span>|</span>
           <button
@@ -595,7 +615,7 @@ export default function NewsManagementList() {
                 : 'text-[#b32d2e] hover:text-rose-800'
             }`}
           >
-            Trash <span className="text-[#50575e]">({toBn(trashCount)})</span>
+            {t('Trash', 'ট্র্যাশ')} <span className="text-[#50575e]">({fmtNum(trashCount)})</span>
           </button>
         </div>
 
@@ -607,7 +627,7 @@ export default function NewsManagementList() {
             className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold px-3 py-1 rounded-md transition cursor-pointer"
           >
             <Trash2 size={13} />
-            <span>Empty Trash ({toBn(trashCount)})</span>
+            <span>{t(`Empty Trash (${trashCount})`, `ট্র্যাশ খালি করুন (${fmtNum(trashCount)})`)}</span>
           </button>
         )}
       </div>
@@ -634,7 +654,7 @@ export default function NewsManagementList() {
                 }
                 className="underline font-bold text-[#031662] hover:text-[#0693FF] cursor-pointer"
               >
-                ফিরিয়ে আনুন (Undo)
+                {t('Undo', 'ফিরিয়ে আনুন')}
               </button>
             )}
             <button
@@ -658,19 +678,19 @@ export default function NewsManagementList() {
             onChange={(e) => setBulkAction(e.target.value)}
             className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs"
           >
-            <option value="">Bulk actions</option>
+            <option value="">{t('Bulk actions', 'বাল্ক অ্যাকশন')}</option>
             {statusFilter === 'TRASHED' ? (
               <>
-                <option value="publish">Restore &amp; Publish</option>
-                <option value="draft">Restore to Draft</option>
-                <option value="delete_permanently">Delete Permanently</option>
+                <option value="publish">{t('Restore & Publish', 'ফিরিয়ে এনে প্রকাশ করুন')}</option>
+                <option value="draft">{t('Restore to Draft', 'ড্রাফটে ফিরিয়ে নিন')}</option>
+                <option value="delete_permanently">{t('Delete Permanently', 'স্থায়ীভাবে মুছুন')}</option>
               </>
             ) : (
               <>
-                <option value="publish">Publish Selected</option>
-                <option value="draft">Move to Draft</option>
-                <option value="trash">Move to Trash</option>
-                <option value="delete_permanently">Delete Permanently</option>
+                <option value="publish">{t('Publish Selected', 'নির্বাচিতগুলো প্রকাশ করুন')}</option>
+                <option value="draft">{t('Move to Draft', 'ড্রাফটে পাঠান')}</option>
+                <option value="trash">{t('Move to Trash', 'ট্র্যাশে পাঠান')}</option>
+                <option value="delete_permanently">{t('Delete Permanently', 'স্থায়ীভাবে মুছুন')}</option>
               </>
             )}
           </select>
@@ -679,11 +699,11 @@ export default function NewsManagementList() {
             onClick={handleBulkApply}
             className="border border-[#2271b1] bg-[#f6f7f7] text-[#2271b1] hover:bg-[#2271b1] hover:text-white px-2.5 py-0.5 rounded-[3px] transition font-semibold"
           >
-            Apply
+            {t('Apply', 'প্রয়োগ')}
           </button>
 
           <select className="hidden md:inline-block border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
-            <option value="">All dates</option>
+            <option value="">{t('All dates', 'সব তারিখ')}</option>
           </select>
 
           <select
@@ -694,7 +714,7 @@ export default function NewsManagementList() {
             }}
             className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-1.5 md:py-0.5 outline-none text-xs flex-1 sm:flex-none"
           >
-            <option value="">All Categories</option>
+            <option value="">{t('All Categories', 'সব ক্যাটাগরি')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -703,7 +723,7 @@ export default function NewsManagementList() {
           </select>
 
           <select className="hidden md:inline-block border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
-            <option value="">All formats</option>
+            <option value="">{t('All formats', 'সব ফরম্যাট')}</option>
           </select>
 
           <button
@@ -711,7 +731,7 @@ export default function NewsManagementList() {
             onClick={() => setPage(1)}
             className="border border-[#2271b1] bg-[#f6f7f7] text-[#2271b1] hover:bg-[#2271b1] hover:text-white px-2.5 py-0.5 rounded-[3px] transition font-semibold"
           >
-            Filter
+            {t('Filter', 'ফিল্টার')}
           </button>
         </div>
 
@@ -729,13 +749,13 @@ export default function NewsManagementList() {
               type="submit"
               className="border border-[#2271b1] bg-[#f6f7f7] text-[#2271b1] hover:bg-[#2271b1] hover:text-white px-2.5 py-0.5 rounded-[3px] transition font-semibold whitespace-nowrap"
             >
-              Search Posts
+              {t('Search Posts', 'পোস্ট খুঁজুন')}
             </button>
           </form>
 
           {/* Top Pagination Count */}
           <div className="flex items-center gap-1.5 text-xs text-[#50575e]">
-            <span>{toBn(total)} items</span>
+            <span>{t(`${total} items`, `${fmtNum(total)}টি পোস্ট`)}</span>
             <div className="flex items-center gap-0.5 border border-[#8c8f94] bg-white rounded-[3px] px-1 py-0.5">
               <button
                 type="button"
@@ -754,7 +774,7 @@ export default function NewsManagementList() {
                 ‹
               </button>
               <span className="px-1 font-semibold text-[#1d2327]">
-                {toBn(page)} of {toBn(totalPages)}
+                {fmtNum(page)} {t('of', '/')} {fmtNum(totalPages)}
               </span>
               <button
                 type="button"
@@ -783,12 +803,12 @@ export default function NewsManagementList() {
           <div className="flex flex-wrap items-center gap-2 text-[#1d2327]">
             {selectAllMatching ? (
               <span className="font-bold text-red-700">
-                সব {toBn(total)} টি পোস্ট একসাথে নির্বাচিত হয়েছে।
+                {t(`All ${total} posts selected.`, `সব ${fmtNum(total)} টি পোস্ট একসাথে নির্বাচিত হয়েছে।`)}
               </span>
             ) : (
               <>
                 <span className="font-semibold">
-                  এই পেজের {toBn(selectedIds.length)} টি পোস্ট নির্বাচিত হয়েছে।
+                  {t(`${selectedIds.length} posts selected on this page.`, `এই পেজের ${fmtNum(selectedIds.length)} টি পোস্ট নির্বাচিত হয়েছে।`)}
                 </span>
                 {selectedIds.length === news.length && total > news.length && (
                   <button
@@ -796,7 +816,7 @@ export default function NewsManagementList() {
                     onClick={() => setSelectAllMatching(true)}
                     className="text-[#2271b1] hover:underline font-bold cursor-pointer"
                   >
-                    সব {toBn(total)} টি পোস্ট একসাথে সিলেক্ট করুন
+                    {t(`Select all ${total} matching posts`, `সব ${fmtNum(total)} টি পোস্ট একসাথে সিলেক্ট করুন`)}
                   </button>
                 )}
               </>
@@ -809,7 +829,7 @@ export default function NewsManagementList() {
               }}
               className="text-[#50575e] hover:text-black underline cursor-pointer"
             >
-              বাতিল করুন
+              {t('Cancel', 'বাতিল করুন')}
             </button>
           </div>
 
@@ -822,10 +842,10 @@ export default function NewsManagementList() {
             <Trash2 size={13} />
             <span>
               {bulkDeleting
-                ? 'ডিলিট হচ্ছে...'
+                ? t('Deleting...', 'ডিলিট হচ্ছে...')
                 : selectAllMatching
-                  ? `সব ${toBn(total)} টি পোস্ট ডিলিট করুন`
-                  : `নির্বাচিত ${toBn(selectedIds.length)} টি ডিলিট করুন`}
+                  ? t(`Delete all ${total} posts`, `সব ${fmtNum(total)} টি পোস্ট ডিলিট করুন`)
+                  : t(`Delete ${selectedIds.length} selected`, `নির্বাচিত ${fmtNum(selectedIds.length)} টি ডিলিট করুন`)}
             </span>
           </button>
         </div>
@@ -841,18 +861,18 @@ export default function NewsManagementList() {
               onChange={toggleSelectAll}
               className="w-4 h-4 rounded border-slate-300"
             />
-            <span>সব সিলেক্ট করুন</span>
+            <span>{t('Select All', 'সব সিলেক্ট করুন')}</span>
           </label>
-          <span>মোট {toBn(total)}টি পোস্ট</span>
+          <span>{t(`Total ${total} posts`, `মোট ${fmtNum(total)}টি পোস্ট`)}</span>
         </div>
 
         {loading ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
-            পোস্ট লোড হচ্ছে...
+            {t('Loading posts...', 'পোস্ট লোড হচ্ছে...')}
           </div>
         ) : news.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
-            কোনো পোস্ট পাওয়া যায়নি।
+            {t('No posts found.', 'কোনো পোস্ট পাওয়া যায়নি।')}
           </div>
         ) : (
           news.map((item) => {
@@ -904,12 +924,12 @@ export default function NewsManagementList() {
                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
                       {isLead && (
                         <span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
-                          ⭐ লিড #১
+                          ★ {t('Lead #1', 'লিড #১')}
                         </span>
                       )}
                       {!isLead && isTop && (
                         <span className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-bold">
-                          📌 টপ #{toBn(topIdx + 1)}
+                          {t(`Top #${topIdx + 1}`, `টপ #${fmtNum(topIdx + 1)}`)}
                         </span>
                       )}
                       <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
@@ -920,7 +940,7 @@ export default function NewsManagementList() {
                           item.status === 'PUBLISHED' ? 'text-emerald-700' : 'text-amber-700'
                         }`}
                       >
-                        {item.status === 'PUBLISHED' ? '● প্রকাশিত' : '● ড্রাফট'}
+                        {item.status === 'PUBLISHED' ? t('● Published', '● প্রকাশিত') : t('● Draft', '● ড্রাফট')}
                       </span>
                       <span className="text-slate-400">{formatted.date}</span>
                     </div>
@@ -937,7 +957,7 @@ export default function NewsManagementList() {
                         onClick={() => handleRestore(item.id, 'PUBLISHED')}
                         className="inline-flex items-center gap-1 bg-emerald-600 text-white text-[12px] font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50"
                       >
-                        <span>ফিরিয়ে আনুন</span>
+                        <span>{t('Restore', 'ফিরিয়ে আনুন')}</span>
                       </button>
                       <button
                         type="button"
@@ -945,7 +965,7 @@ export default function NewsManagementList() {
                         onClick={() => handleRestore(item.id, 'DRAFT')}
                         className="inline-flex items-center gap-1 bg-slate-100 text-slate-800 border border-slate-200 text-[12px] font-medium px-2.5 py-1.5 rounded-lg disabled:opacity-50"
                       >
-                        <span>ড্রাফটে নিন</span>
+                        <span>{t('To Draft', 'ড্রাফটে নিন')}</span>
                       </button>
                       <button
                         type="button"
@@ -954,7 +974,7 @@ export default function NewsManagementList() {
                         className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg disabled:opacity-50"
                       >
                         <Trash2 size={12} />
-                        <span>স্থায়ীভাবে মুছুন</span>
+                        <span>{t('Delete', 'স্থায়ীভাবে মুছুন')}</span>
                       </button>
                     </>
                   ) : (
@@ -964,14 +984,14 @@ export default function NewsManagementList() {
                         className="inline-flex items-center gap-1 bg-[#031662] text-white text-[12px] font-semibold px-3 py-1.5 rounded-lg"
                       >
                         <Pencil size={12} />
-                        <span>এডিট</span>
+                        <span>{t('Edit', 'এডিট')}</span>
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleOpenQuickEdit(item)}
                         className="inline-flex items-center gap-1 bg-slate-100 text-slate-800 border border-slate-200 text-[12px] font-medium px-2.5 py-1.5 rounded-lg"
                       >
-                        <span>Quick Edit</span>
+                        <span>{t('Quick Edit', 'কুইক এডিট')}</span>
                       </button>
                       {item.status === 'PUBLISHED' && (
                         <>
@@ -985,7 +1005,7 @@ export default function NewsManagementList() {
                                 : 'bg-blue-50 text-blue-700 border-blue-200'
                             }`}
                           >
-                            {isBusy ? '...' : isTop ? 'Untop' : '📌 Top'}
+                            {isBusy ? '...' : isTop ? t('Untop', 'আনটপ') : t('Top', 'টপ')}
                           </button>
                           {!isLead && (
                             <button
@@ -994,7 +1014,7 @@ export default function NewsManagementList() {
                               onClick={() => handleTopAction(item, 'make_lead')}
                               className="text-[12px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 disabled:opacity-50"
                             >
-                              ⭐ লিড
+                              ★ {t('Lead', 'লিড')}
                             </button>
                           )}
                           <Link
@@ -1003,7 +1023,7 @@ export default function NewsManagementList() {
                             className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-600 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg"
                           >
                             <ExternalLink size={12} />
-                            <span>দেখুন</span>
+                            <span>{t('View', 'দেখুন')}</span>
                           </Link>
                         </>
                       )}
@@ -1014,7 +1034,7 @@ export default function NewsManagementList() {
                         className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg disabled:opacity-50"
                       >
                         <Trash2 size={12} />
-                        <span>{busyRowId === item.id ? '...' : 'Trash'}</span>
+                        <span>{busyRowId === item.id ? '...' : t('Trash', 'ট্র্যাশ')}</span>
                       </button>
                     </>
                   )}
@@ -1040,29 +1060,29 @@ export default function NewsManagementList() {
                   />
                 </th>
                 <th className="p-2 font-bold cursor-pointer hover:text-[#2271b1] min-w-[200px]">
-                  Title ⇅
+                  {t('Title', 'শিরোনাম')} ⇅
                 </th>
-                <th className="p-2 font-bold min-w-[100px]">Secondary Title</th>
-                <th className="p-2 font-bold min-w-[110px]">Author</th>
-                <th className="p-2 font-bold min-w-[100px]">Categories</th>
+                <th className="p-2 font-bold min-w-[100px]">{t('Secondary Title', 'উপ-শিরোনাম')}</th>
+                <th className="p-2 font-bold min-w-[110px]">{t('Author', 'লেখক')}</th>
+                <th className="p-2 font-bold min-w-[100px]">{t('Categories', 'ক্যাটাগরি')}</th>
                 <th className="p-2 w-10 text-center font-bold">💬 ⇅</th>
                 <th className="p-2 font-bold cursor-pointer hover:text-[#2271b1] min-w-[130px]">
-                  Date ⇅
+                  {t('Date', 'তারিখ')} ⇅
                 </th>
-                <th className="p-2 w-24 text-center font-bold">Image</th>
+                <th className="p-2 w-24 text-center font-bold">{t('Image', 'ছবি')}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-[#50575e]">
-                    Loading Posts...
+                    {t('Loading Posts...', 'পোস্ট লোড হচ্ছে...')}
                   </td>
                 </tr>
               ) : news.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-[#50575e]">
-                    No posts found.
+                    {t('No posts found.', 'কোনো পোস্ট পাওয়া যায়নি।')}
                   </td>
                 </tr>
               ) : (
@@ -1106,11 +1126,11 @@ export default function NewsManagementList() {
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {isLead ? (
                                   <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-white rounded-[2px]">
-                                    ★ লিড (#১)
+                                    ★ {t('Lead #1', 'লিড (#১)')}
                                   </span>
                                 ) : isTop ? (
                                   <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold bg-[#031662] text-white rounded-[2px]">
-                                    TOP #{toBn(topIdx + 1)}
+                                    {t(`TOP #${topIdx + 1}`, `TOP #${fmtNum(topIdx + 1)}`)}
                                   </span>
                                 ) : null}
                                 <Link
@@ -1131,7 +1151,7 @@ export default function NewsManagementList() {
                                       onClick={() => handleRestore(item.id, 'PUBLISHED')}
                                       className="text-emerald-700 hover:underline font-semibold cursor-pointer disabled:opacity-50"
                                     >
-                                      {busyRowId === item.id ? '...' : 'Restore (প্রকাশ করুন)'}
+                                      {busyRowId === item.id ? '...' : t('Restore & Publish', 'ফিরিয়ে এনে প্রকাশ করুন')}
                                     </button>
                                     <span>|</span>
                                     <button
@@ -1140,7 +1160,7 @@ export default function NewsManagementList() {
                                       onClick={() => handleRestore(item.id, 'DRAFT')}
                                       className="text-[#2271b1] hover:underline cursor-pointer disabled:opacity-50"
                                     >
-                                      Restore as Draft
+                                      {t('Restore as Draft', 'ড্রাফটে ফিরিয়ে নিন')}
                                     </button>
                                     <span>|</span>
                                     <button
@@ -1149,7 +1169,7 @@ export default function NewsManagementList() {
                                       onClick={() => handlePermanentDelete(item)}
                                       className="text-[#b32d2e] hover:underline font-semibold cursor-pointer disabled:opacity-50"
                                     >
-                                      Delete Permanently
+                                      {t('Delete Permanently', 'স্থায়ীভাবে মুছুন')}
                                     </button>
                                   </>
                                 ) : (
@@ -1158,7 +1178,7 @@ export default function NewsManagementList() {
                                       href={`/admin/news/${item.id}/edit`}
                                       className="text-[#2271b1] hover:text-[#135e96]"
                                     >
-                                      Edit
+                                      {t('Edit', 'এডিট')}
                                     </Link>
                                     <span>|</span>
                                     <button
@@ -1166,7 +1186,7 @@ export default function NewsManagementList() {
                                       onClick={() => handleOpenQuickEdit(item)}
                                       className="text-[#2271b1] hover:text-[#135e96] cursor-pointer"
                                     >
-                                      Quick Edit
+                                      {t('Quick Edit', 'কুইক এডিট')}
                                     </button>
                                     <span>|</span>
                                     <button
@@ -1175,7 +1195,7 @@ export default function NewsManagementList() {
                                       onClick={() => handleMoveToTrash(item)}
                                       className="text-[#b32d2e] hover:text-[#8a2424] cursor-pointer disabled:opacity-50"
                                     >
-                                      {busyRowId === item.id ? 'Moving...' : 'Trash'}
+                                      {busyRowId === item.id ? t('Moving...', 'সরানো হচ্ছে...') : t('Trash', 'ট্র্যাশ')}
                                     </button>
                                     <span>|</span>
                                     <Link
@@ -1183,7 +1203,7 @@ export default function NewsManagementList() {
                                       target="_blank"
                                       className="text-[#2271b1] hover:text-[#135e96]"
                                     >
-                                      View
+                                      {t('View', 'দেখুন')}
                                     </Link>
                                     {item.status === 'PUBLISHED' && (
                                       <>
@@ -1195,7 +1215,7 @@ export default function NewsManagementList() {
                                             onClick={() => handleTopAction(item, 'untop')}
                                             className="text-red-600 font-bold hover:underline disabled:opacity-50 cursor-pointer"
                                           >
-                                            {isBusy ? '...' : '✕ Untop'}
+                                            {isBusy ? '...' : t('Untop', 'আনটপ')}
                                           </button>
                                         ) : (
                                           <button
@@ -1204,7 +1224,7 @@ export default function NewsManagementList() {
                                             onClick={() => handleTopAction(item, 'top')}
                                             className="text-[#031662] font-bold hover:underline disabled:opacity-50 cursor-pointer"
                                           >
-                                            {isBusy ? '...' : '📌 Top করুন'}
+                                            {isBusy ? '...' : t('Set Top', 'টপ করুন')}
                                           </button>
                                         )}
                                         {!isLead && (
@@ -1216,7 +1236,7 @@ export default function NewsManagementList() {
                                               onClick={() => handleTopAction(item, 'make_lead')}
                                               className="text-[#d69e2e] font-bold hover:underline disabled:opacity-50 cursor-pointer"
                                             >
-                                              ⭐ লিড (#১)
+                                              ★ {t('Lead #1', 'লিড (#১)')}
                                             </button>
                                           </>
                                         )}
@@ -1253,7 +1273,7 @@ export default function NewsManagementList() {
                       {/* Date */}
                       <td className="p-2 align-top text-[#50575e] leading-tight">
                         <div className="font-normal text-[#2c3338]">
-                          {item.status === 'PUBLISHED' ? 'Published' : 'Draft'}
+                          {item.status === 'PUBLISHED' ? t('Published', 'প্রকাশিত') : t('Draft', 'ড্রাফট')}
                         </div>
                         <div className="text-[11px] text-[#50575e]">
                           {formatted.date}
@@ -1296,19 +1316,19 @@ export default function NewsManagementList() {
             onChange={(e) => setBulkAction(e.target.value)}
             className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs"
           >
-            <option value="">Bulk actions</option>
+            <option value="">{t('Bulk actions', 'বাল্ক অ্যাকশন')}</option>
             {statusFilter === 'TRASHED' ? (
               <>
-                <option value="publish">Restore &amp; Publish</option>
-                <option value="draft">Restore to Draft</option>
-                <option value="delete_permanently">Delete Permanently</option>
+                <option value="publish">{t('Restore & Publish', 'ফিরিয়ে এনে প্রকাশ করুন')}</option>
+                <option value="draft">{t('Restore to Draft', 'ড্রাফটে ফিরিয়ে নিন')}</option>
+                <option value="delete_permanently">{t('Delete Permanently', 'স্থায়ীভাবে মুছুন')}</option>
               </>
             ) : (
               <>
-                <option value="publish">Publish Selected</option>
-                <option value="draft">Move to Draft</option>
-                <option value="trash">Move to Trash</option>
-                <option value="delete_permanently">Delete Permanently</option>
+                <option value="publish">{t('Publish Selected', 'নির্বাচিতগুলো প্রকাশ করুন')}</option>
+                <option value="draft">{t('Move to Draft', 'ড্রাফটে পাঠান')}</option>
+                <option value="trash">{t('Move to Trash', 'ট্র্যাশে পাঠান')}</option>
+                <option value="delete_permanently">{t('Delete Permanently', 'স্থায়ীভাবে মুছুন')}</option>
               </>
             )}
           </select>
@@ -1317,13 +1337,13 @@ export default function NewsManagementList() {
             onClick={handleBulkApply}
             className="border border-[#2271b1] bg-[#f6f7f7] text-[#2271b1] hover:bg-[#2271b1] hover:text-white px-2.5 py-0.5 rounded-[3px] transition font-semibold"
           >
-            Apply
+            {t('Apply', 'প্রয়োগ')}
           </button>
         </div>
 
         {/* Bottom Pagination */}
         <div className="flex items-center gap-2 text-xs text-[#50575e]">
-          <span>{toBn(total)} items</span>
+          <span>{t(`${total} items`, `${fmtNum(total)}টি পোস্ট`)}</span>
           <div className="flex items-center gap-0.5 border border-[#8c8f94] bg-white rounded-[3px] px-1 py-0.5">
             <button
               type="button"
@@ -1342,7 +1362,7 @@ export default function NewsManagementList() {
               ‹
             </button>
             <span className="px-1.5 font-semibold text-[#1d2327]">
-              {toBn(page)} of {toBn(totalPages)}
+              {fmtNum(page)} {t('of', '/')} {fmtNum(totalPages)}
             </span>
             <button
               type="button"
@@ -1382,7 +1402,7 @@ export default function NewsManagementList() {
                 onClick={() => setConfirmModal(null)}
                 className="px-4 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
               >
-                বাতিল
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -1405,7 +1425,7 @@ export default function NewsManagementList() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white border border-[#c3c4c7] rounded-sm shadow-xl max-w-xl w-full p-4 text-xs">
             <div className="flex items-center justify-between pb-2 border-b border-[#dcdcde] mb-3">
-              <h2 className="text-sm font-bold text-[#1d2327]">QUICK EDIT</h2>
+              <h2 className="text-sm font-bold text-[#1d2327]">{t('QUICK EDIT', 'কুইক এডিট')}</h2>
               <button
                 type="button"
                 onClick={() => setQuickEditItem(null)}
@@ -1417,7 +1437,7 @@ export default function NewsManagementList() {
 
             <form onSubmit={handleSaveQuickEdit} className="space-y-3">
               <div>
-                <label className="block font-bold mb-1 text-[#2c3338]">Title (শিরোনাম)</label>
+                <label className="block font-bold mb-1 text-[#2c3338]">{t('Title', 'শিরোনাম')}</label>
                 <input
                   type="text"
                   value={quickForm.title}
@@ -1428,7 +1448,7 @@ export default function NewsManagementList() {
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-[#2c3338]">Secondary Title (উপ-শিরোনাম)</label>
+                <label className="block font-bold mb-1 text-[#2c3338]">{t('Secondary Title', 'উপ-শিরোনাম')}</label>
                 <input
                   type="text"
                   value={quickForm.subtitle}
@@ -1439,7 +1459,7 @@ export default function NewsManagementList() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold mb-1 text-[#2c3338]">Category (ক্যাটাগরি)</label>
+                  <label className="block font-bold mb-1 text-[#2c3338]">{t('Category', 'ক্যাটাগরি')}</label>
                   <select
                     value={quickForm.categoryId}
                     onChange={(e) => setQuickForm({ ...quickForm, categoryId: e.target.value })}
@@ -1455,25 +1475,25 @@ export default function NewsManagementList() {
                 </div>
 
                 <div>
-                  <label className="block font-bold mb-1 text-[#2c3338]">Status (স্ট্যাটাস)</label>
+                  <label className="block font-bold mb-1 text-[#2c3338]">{t('Status', 'স্ট্যাটাস')}</label>
                   <select
                     value={quickForm.status}
                     onChange={(e) => setQuickForm({ ...quickForm, status: e.target.value })}
                     className="w-full border border-[#8c8f94] p-1.5 rounded-[3px] text-xs outline-none focus:border-[#2271b1]"
                   >
-                    <option value="PUBLISHED">Published</option>
-                    <option value="DRAFT">Draft</option>
+                    <option value="PUBLISHED">{t('Published', 'প্রকাশিত')}</option>
+                    <option value="DRAFT">{t('Draft', 'ড্রাফট')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-[#2c3338]">Author Title (রিপোর্টার/লেখকের পদবি)</label>
+                <label className="block font-bold mb-1 text-[#2c3338]">{t('Author Title', 'রিপোর্টার/লেখকের পদবি')}</label>
                 <input
                   type="text"
                   value={quickForm.authorTitle}
                   onChange={(e) => setQuickForm({ ...quickForm, authorTitle: e.target.value })}
-                  placeholder="যেমন: সম্পাদক ও প্রকাশক / বিশেষ প্রতিনিধি"
+                  placeholder={t('e.g. Special Correspondent', 'যেমন: বিশেষ প্রতিনিধি')}
                   className="w-full border border-[#8c8f94] p-1.5 rounded-[3px] text-xs outline-none focus:border-[#2271b1]"
                 />
               </div>
@@ -1484,14 +1504,14 @@ export default function NewsManagementList() {
                   onClick={() => setQuickEditItem(null)}
                   className="border border-[#8c8f94] px-3 py-1 rounded-[3px] hover:bg-gray-100"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
                 <button
                   type="submit"
                   disabled={quickEditSaving}
                   className="bg-[#2271b1] hover:bg-[#135e96] text-white px-4 py-1 rounded-[3px] font-semibold transition"
                 >
-                  {quickEditSaving ? 'Saving...' : 'Update Post'}
+                  {quickEditSaving ? t('Saving...', 'সেভ হচ্ছে...') : t('Update Post', 'আপডেট করুন')}
                 </button>
               </div>
             </form>

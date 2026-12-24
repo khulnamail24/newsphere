@@ -13,6 +13,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface Category {
   id: string;
@@ -27,6 +28,7 @@ interface Category {
 }
 
 export default function CategoryManagement() {
+  const { t, fmtNum } = useAdminLang();
   const [categories, setCategories] = useState<Category[]>([]);
   const [parentOptions, setParentOptions] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -192,14 +194,20 @@ export default function CategoryManagement() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Categories
+              {t('Categories', 'ক্যাটাগরি')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {categories.length} Primary · {totalSubCount} Sub
+              {t(
+                `${categories.length} Primary · ${totalSubCount} Sub`,
+                `${fmtNum(categories.length)}টি মূল · ${fmtNum(totalSubCount)}টি উপ-বিভাগ`
+              )}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Organize primary news sections and district or topic sub-categories.
+            {t(
+              'Organize primary news sections and district or topic sub-categories.',
+              'মূল সংবাদ বিভাগ এবং জেলা বা বিষয়ভিত্তিক উপ-বিভাগ পরিচালনা করুন।'
+            )}
           </p>
         </div>
       </div>
@@ -248,11 +256,11 @@ export default function CategoryManagement() {
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
               <FolderPlus size={16} className="text-[#031662]" />
-              <span>{editingId ? 'Edit Category' : 'Add Category'}</span>
+              <span>{editingId ? t('Edit Category', 'ক্যাটাগরি এডিট করুন') : t('Add Category', 'নতুন ক্যাটাগরি')}</span>
             </h2>
             {editingId && (
               <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-md">
-                Editing
+                {t('Editing', 'এডিটিং')}
               </span>
             )}
           </div>
@@ -260,21 +268,21 @@ export default function CategoryManagement() {
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Category Name <span className="text-rose-600">*</span>
+                {t('Category Name', 'ক্যাটাগরির নাম')} <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
-                placeholder="e.g. বাংলাদেশ"
+                placeholder={t('e.g. Bangladesh', 'যেমন: বাংলাদেশ')}
                 required
               />
             </div>
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                URL Slug <span className="text-rose-600">*</span>
+                {t('URL Slug', 'URL স্লাগ')} <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
@@ -288,14 +296,14 @@ export default function CategoryManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Parent Category
+                {t('Parent Category', 'প্যারেন্ট ক্যাটাগরি')}
               </label>
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 focus:outline-none focus:border-[#031662] transition cursor-pointer"
               >
-                <option value="">None (Primary Category)</option>
+                <option value="">{t('None (Primary Category)', 'নেই (মূল ক্যাটাগরি)')}</option>
                 {parentOptions
                   .filter((opt) => opt.id !== editingId)
                   .map((opt) => (
@@ -308,7 +316,7 @@ export default function CategoryManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Sort Order
+                {t('Sort Order', 'সাজানোর ক্রম')}
               </label>
               <input
                 type="number"
@@ -326,10 +334,10 @@ export default function CategoryManagement() {
                 className="flex-1 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold py-2.5 px-4 rounded-lg transition disabled:opacity-50"
               >
                 {formLoading
-                  ? 'Saving...'
+                  ? t('Saving...', 'সেভ হচ্ছে...')
                   : editingId
-                  ? 'Update Category'
-                  : 'Create Category'}
+                  ? t('Update Category', 'আপডেট করুন')
+                  : t('Create Category', 'তৈরি করুন')}
               </button>
               {editingId && (
                 <button
@@ -337,7 +345,7 @@ export default function CategoryManagement() {
                   onClick={handleCancel}
                   className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium py-2.5 px-3.5 rounded-lg transition"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
               )}
             </div>
@@ -349,7 +357,7 @@ export default function CategoryManagement() {
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
               <Layers size={16} className="text-slate-500" />
-              <span>Category Hierarchy</span>
+              <span>{t('Category Hierarchy', 'ক্যাটাগরি তালিকা')}</span>
             </h2>
             <div className="relative w-full sm:w-64">
               <Search
@@ -360,7 +368,7 @@ export default function CategoryManagement() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter by name or slug..."
+                placeholder={t('Filter by name or slug...', 'নাম বা স্লাগ দিয়ে খুঁজুন...')}
                 className="w-full pl-8 pr-8 py-1.5 text-[12px] bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#031662] transition"
               />
               {searchQuery && (
@@ -379,11 +387,13 @@ export default function CategoryManagement() {
             {loading ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
                 <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-                Loading categories...
+                {t('Loading categories...', 'ক্যাটাগরি লোড হচ্ছে...')}
               </div>
             ) : filteredCategories.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
-                {searchQuery ? 'No matching categories found.' : 'No categories found.'}
+                {searchQuery
+                  ? t('No matching categories found.', 'মিলে যাওয়া কোনো ক্যাটাগরি পাওয়া যায়নি।')
+                  : t('No categories found.', 'কোনো ক্যাটাগরি পাওয়া যায়নি।')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -415,10 +425,10 @@ export default function CategoryManagement() {
                       <div className="flex items-center justify-between sm:justify-end gap-2 pl-11 sm:pl-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                            {cat._count?.news || 0} posts
+                            {t(`${cat._count?.news || 0} posts`, `${fmtNum(cat._count?.news || 0)}টি পোস্ট`)}
                           </span>
                           <span className="text-[11px] font-medium text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                            #{cat.order}
+                            #{fmtNum(cat.order)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1">
@@ -500,12 +510,15 @@ export default function CategoryManagement() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Category</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Category', 'ক্যাটাগরি মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Are you sure you want to delete{' '}
+                  {t('Are you sure you want to delete', 'আপনি কি নিশ্চিত যে মুছতে চান')}{' '}
                   <span className="font-semibold text-slate-800">&ldquo;{deleteTarget.name}&rdquo;</span>?
                   {deleteTarget.subCategories && deleteTarget.subCategories.length > 0
-                    ? ` This will also remove its ${deleteTarget.subCategories.length} sub-categories.`
+                    ? t(
+                        ` This will also remove its ${deleteTarget.subCategories.length} sub-categories.`,
+                        ` এর সাথে থাকা ${fmtNum(deleteTarget.subCategories.length)}টি উপ-বিভাগও মুছে যাবে।`
+                      )
                     : ''}
                 </p>
               </div>
@@ -524,7 +537,7 @@ export default function CategoryManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -532,7 +545,7 @@ export default function CategoryManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

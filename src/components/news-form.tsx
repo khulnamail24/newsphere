@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import TiptapEditor from './tiptap';
 import { Upload, X, Save, AlertCircle, Eye, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import MediaModal from '@/components/media-modal';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface Category {
   id: string;
@@ -95,6 +96,7 @@ const DEFAULT_FULL_CATEGORIES: any[] = [
 export default function NewsForm({ initialData, newsId }: NewsFormProps) {
   const router = useRouter();
   const { data: session } = useSession();
+  const { t } = useAdminLang();
   const role = (session?.user as any)?.role || 'REPORTER';
   const isReporterOrContributor = ['REPORTER', 'CONTRIBUTOR'].includes(role);
   const isSubEditor = role === 'SUB_EDITOR';
@@ -269,7 +271,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
         setNewCategoryParentId('');
         setShowAddCategoryForm(false);
       } else {
-        alert(data.error || 'ক্যাটাগরি তৈরি করতে সমস্যা হয়েছে');
+        alert(data.error || t('Failed to create category.', 'ক্যাটাগরি তৈরি করতে সমস্যা হয়েছে'));
       }
     } catch (err) {
       console.error(err);
@@ -310,10 +312,10 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
 
     if (!title.trim() || !content.trim() || !effectiveCategoryId) {
       const missing: string[] = [];
-      if (!title.trim()) missing.push('শিরোনাম');
-      if (!content.trim()) missing.push('কন্টেন্ট');
-      if (!effectiveCategoryId) missing.push('ক্যাটাগরি');
-      setError(`${missing.join(', ')} আবশ্যক।`);
+      if (!title.trim()) missing.push(t('Title', 'শিরোনাম'));
+      if (!content.trim()) missing.push(t('Content', 'কন্টেন্ট'));
+      if (!effectiveCategoryId) missing.push(t('Category', 'ক্যাটাগরি'));
+      setError(t(`${missing.join(', ')} is required.`, `${missing.join(', ')} আবশ্যক।`));
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -369,27 +371,31 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
       try {
         data = rawText ? JSON.parse(rawText) : {};
       } catch {
-        data = { error: `সার্ভার রেসপন্স এরর (${res.status})` };
+        data = { error: t(`Server response error (${res.status})`, `সার্ভার রেসপন্স এরর (${res.status})`) };
       }
 
       if (res.ok) {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('kg_news_draft');
         }
-        setSuccess(newsId ? 'পোস্ট সফলভাবে আপডেট হয়েছে!' : 'নতুন পোস্ট সফলভাবে প্রকাশিত হয়েছে!');
+        setSuccess(
+          newsId
+            ? t('Post updated successfully!', 'পোস্ট সফলভাবে আপডেট হয়েছে!')
+            : t('New post published successfully!', 'নতুন পোস্ট সফলভাবে প্রকাশিত হয়েছে!')
+        );
         router.refresh();
         setTimeout(() => {
           router.push('/admin/news');
           router.refresh();
         }, 700);
       } else {
-        setError(data.error || `পোস্ট সেভ করতে ব্যর্থ হয়েছে (${res.status})।`);
+        setError(data.error || t(`Failed to save post (${res.status}).`, `পোস্ট সেভ করতে ব্যর্থ হয়েছে (${res.status})।`));
         if (typeof window !== 'undefined') {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       }
     } catch (err: any) {
-      setError(err?.message || 'নেটওয়ার্ক সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+      setError(err?.message || t('Network error, please try again.', 'নেটওয়ার্ক সমস্যা হয়েছে, আবার চেষ্টা করুন।'));
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -405,7 +411,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
         <div className="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-2.5 rounded text-xs flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-2">
             <AlertCircle size={16} className="text-amber-600 shrink-0" />
-            <span>An unsaved local draft was found! Would you like to restore it?</span>
+            <span>{t('An unsaved local draft was found! Would you like to restore it?', 'একটি অসংরক্ষিত ড্রাফট পাওয়া গেছে! এটি কি ফিরিয়ে আনতে চান?')}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -413,14 +419,14 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               onClick={handleRestoreDraft}
               className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1 rounded text-xs transition"
             >
-              Restore Draft
+              {t('Restore Draft', 'ড্রাফট ফিরিয়ে আনুন')}
             </button>
             <button
               type="button"
               onClick={handleDiscardDraft}
               className="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-3 py-1 rounded text-xs transition"
             >
-              Discard
+              {t('Discard', 'বাতিল করুন')}
             </button>
           </div>
         </div>
@@ -450,7 +456,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               className="w-full bg-white border border-gray-300 rounded px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-600 focus:border-blue-600 placeholder:text-gray-400"
-              placeholder="Enter secondary title here"
+              placeholder={t('Enter secondary title here', 'উপ-শিরোনাম লিখুন (ঐচ্ছিক)')}
             />
           </div>
 
@@ -461,7 +467,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full bg-white border border-gray-300 rounded px-3.5 py-2.5 text-lg font-normal focus:outline-none focus:ring-1 focus:ring-blue-600 focus:border-blue-600 placeholder:text-gray-400"
-              placeholder="Add title"
+              placeholder={t('Add title', 'শিরোনাম লিখুন')}
               required
             />
           </div>
@@ -474,30 +480,30 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* SEO Metadata Box */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-4 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs uppercase tracking-wider">SEO Metadata</h3>
+              <h3 className="font-bold text-gray-800 text-xs uppercase tracking-wider">{t('SEO Metadata', 'SEO মেটাডেটা')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer hover:text-gray-600" />
               </div>
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Meta Title</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">{t('Meta Title', 'মেটা শিরোনাম')}</label>
                 <input
                   type="text"
                   value={metaTitle}
                   onChange={(e) => setMetaTitle(e.target.value)}
                   className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-blue-600 outline-none"
-                  placeholder="Meta title for search engines..."
+                  placeholder={t('Meta title for search engines...', 'সার্চ ইঞ্জিনের জন্য মেটা শিরোনাম...')}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Meta Description</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">{t('Meta Description', 'মেটা বিবরণ')}</label>
                 <textarea
                   rows={2}
                   value={metaDescription}
                   onChange={(e) => setMetaDescription(e.target.value)}
                   className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-blue-600 outline-none"
-                  placeholder="Meta summary for search engines..."
+                  placeholder={t('Meta summary for search engines...', 'সার্চ ইঞ্জিনের জন্য সংক্ষিপ্ত বিবরণ...')}
                 />
               </div>
             </div>
@@ -509,19 +515,19 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* 1. News Author Title Widget */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs">News Author Title</h3>
+              <h3 className="font-bold text-gray-800 text-xs">{t('News Author Title', 'লেখক / প্রতিনিধির পদবি')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer" />
               </div>
             </div>
             <div className="p-3">
-              <label className="block text-[11px] text-gray-600 mb-1 font-medium">News Author Title</label>
+              <label className="block text-[11px] text-gray-600 mb-1 font-medium">{t('News Author Title', 'পদবি / পরিচয়')}</label>
               <input
                 type="text"
                 value={authorTitle}
                 onChange={(e) => setAuthorTitle(e.target.value)}
                 className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-blue-600 outline-none"
-                placeholder="e.g. Special Correspondent"
+                placeholder={t('e.g. Special Correspondent', 'যেমন: বিশেষ প্রতিনিধি')}
               />
             </div>
           </div>
@@ -529,7 +535,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* 2. Featured Image Widget */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs">Featured image</h3>
+              <h3 className="font-bold text-gray-800 text-xs">{t('Featured image', 'ফিচার ছবি')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer" />
               </div>
@@ -544,7 +550,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       onClick={() => setShowFeaturedMediaModal(true)}
                       className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-semibold"
                     >
-                      Click to Change Image
+                      {t('Click to Change Image', 'ছবি পরিবর্তন করুন')}
                     </button>
                   </div>
                   <button
@@ -552,7 +558,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                     onClick={handleRemoveImage}
                     className="text-blue-600 hover:underline text-[11px] block"
                   >
-                    Remove featured image
+                    {t('Remove featured image', 'ফিচার ছবি মুছুন')}
                   </button>
                 </div>
               ) : (
@@ -561,7 +567,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                   onClick={() => setShowFeaturedMediaModal(true)}
                   className="text-blue-600 hover:underline text-xs font-semibold block text-left"
                 >
-                  Set featured image
+                  {t('Set featured image', 'ফিচার ছবি যুক্ত করুন')}
                 </button>
               )}
             </div>
@@ -570,7 +576,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* 3. Publish Widget (WordPress Authentic Publish Box) */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs">Publish</h3>
+              <h3 className="font-bold text-gray-800 text-xs">{t('Publish', 'প্রকাশনা')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer" />
               </div>
@@ -589,7 +595,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                   }}
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-semibold rounded text-[11px] transition"
                 >
-                  Save Draft
+                  {t('Save Draft', 'ড্রাফট সেভ')}
                 </button>
 
                 {newsId && (
@@ -600,7 +606,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                     className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-semibold rounded text-[11px] transition inline-flex items-center gap-1"
                   >
                     <Eye size={12} />
-                    <span>Preview</span>
+                    <span>{t('Preview', 'প্রিভিউ')}</span>
                   </a>
                 )}
               </div>
@@ -608,28 +614,28 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               {/* Status Row */}
               <div className="space-y-2 text-[11px] text-gray-600">
                 <div className="flex items-center justify-between">
-                  <span>Status: <strong className="text-gray-900">{status}</strong></span>
+                  <span>{t('Status:', 'স্ট্যাটাস:')} <strong className="text-gray-900">{status === 'PUBLISHED' ? t('Published', 'প্রকাশিত') : status === 'DRAFT' ? t('Draft', 'ড্রাফট') : status === 'SCHEDULED' ? t('Scheduled', 'শিডিউলড') : status === 'TRASHED' ? t('Trash', 'ট্র্যাশ') : status}</strong></span>
                   {!isReporterOrContributor && (
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                       className="border border-gray-300 rounded px-1.5 py-0.5 text-[11px] bg-white text-blue-600 font-semibold cursor-pointer outline-none"
                     >
-                      <option value="DRAFT">Draft</option>
-                      <option value="PUBLISHED">Published</option>
-                      <option value="SCHEDULED">Scheduled</option>
-                      <option value="TRASHED">Trash</option>
+                      <option value="DRAFT">{t('Draft', 'ড্রাফট')}</option>
+                      <option value="PUBLISHED">{t('Published', 'প্রকাশিত')}</option>
+                      <option value="SCHEDULED">{t('Scheduled', 'শিডিউলড')}</option>
+                      <option value="TRASHED">{t('Trash', 'ট্র্যাশ')}</option>
                     </select>
                   )}
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span>Visibility: <strong className="text-gray-900">Public</strong></span>
-                  <span className="text-blue-600 hover:underline cursor-pointer">Edit</span>
+                  <span>{t('Visibility:', 'দৃশ্যমানতা:')} <strong className="text-gray-900">{t('Public', 'সবার জন্য')}</strong></span>
+                  <span className="text-blue-600 hover:underline cursor-pointer">{t('Edit', 'এডিট')}</span>
                 </div>
 
                 <div className="space-y-1 pt-1 border-t border-gray-100">
-                  <label className="block text-[11px] text-gray-600">Publish Date & Time:</label>
+                  <label className="block text-[11px] text-gray-600">{t('Publish Date & Time:', 'প্রকাশের তারিখ ও সময়:')}</label>
                   <input
                     type="datetime-local"
                     value={publishedAt}
@@ -649,7 +655,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       onChange={(e) => setIsFeatured(e.target.checked)}
                       className="rounded border-gray-400 text-blue-600 focus:ring-blue-500"
                     />
-                    <span>ফিচার (Featured / Special Topic)</span>
+                    <span>{t('Featured / Special Topic', 'ফিচার (বিশেষ সংবাদ)')}</span>
                   </label>
 
                   <label className="flex items-center gap-1.5 cursor-pointer font-medium text-gray-800">
@@ -659,7 +665,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       onChange={(e) => setIsBreaking(e.target.checked)}
                       className="rounded border-gray-400 text-blue-600 focus:ring-blue-500"
                     />
-                    <span>Breaking News Ticker</span>
+                    <span>{t('Breaking News Ticker', 'ব্রেকিং নিউজ টিকার')}</span>
                   </label>
                 </div>
               )}
@@ -682,7 +688,11 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                     disabled={loading}
                     className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-1.5 rounded text-xs shadow-2xs transition disabled:opacity-50 cursor-pointer"
                   >
-                    {loading ? 'Saving...' : newsId ? 'Update' : 'Publish'}
+                    {loading
+                      ? t('Saving...', 'সেভ হচ্ছে...')
+                      : newsId
+                      ? t('Update', 'আপডেট করুন')
+                      : t('Publish', 'পাবলিশ করুন')}
                   </button>
                 </div>
               </div>
@@ -692,7 +702,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* 4. Categories Widget */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs">Categories</h3>
+              <h3 className="font-bold text-gray-800 text-xs">{t('Categories', 'ক্যাটাগরি')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer hover:text-gray-600" />
               </div>
@@ -710,7 +720,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       : 'border-transparent text-gray-500 hover:text-gray-700'
                   }`}
                 >
-                  All Categories
+                  {t('All Categories', 'সব ক্যাটাগরি')}
                 </button>
                 <button
                   type="button"
@@ -721,7 +731,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       : 'border-transparent text-gray-500 hover:text-gray-700'
                   }`}
                 >
-                  Most Used
+                  {t('Most Used', 'জনপ্রিয়')}
                 </button>
               </div>
 
@@ -786,7 +796,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                           {c.name}
                           {(c.slug === 'top-news' || c.name.includes('টপ নিউজ')) && (
                             <span className="ml-1.5 inline-block px-1.5 py-0.2 bg-amber-100 text-amber-800 text-[10px] font-bold rounded">
-                              ★ হোমপেজ টপ
+                              ★ {t('Homepage Top', 'হোমপেজ টপ')}
                             </span>
                           )}
                         </span>
@@ -839,7 +849,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                     onClick={() => setShowAddCategoryForm(true)}
                     className="text-[11px] text-blue-600 hover:underline font-medium block"
                   >
-                    + Add Category
+                    + {t('Add Category', 'ক্যাটাগরি যোগ করুন')}
                   </button>
                 ) : (
                   <div className="space-y-2 border-t border-gray-100 pt-2 text-[11px]">
@@ -847,7 +857,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       type="text"
                       value={newCategoryName}
                       onChange={(e) => setNewCategoryName(e.target.value)}
-                      placeholder="Category Name"
+                      placeholder={t('Category Name', 'ক্যাটাগরির নাম')}
                       className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs outline-none focus:ring-1 focus:ring-blue-600"
                     />
                     <select
@@ -855,7 +865,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                       onChange={(e) => setNewCategoryParentId(e.target.value)}
                       className="w-full border border-gray-300 rounded px-2 py-1 text-[11px] outline-none bg-white"
                     >
-                      <option value="">— Parent Category —</option>
+                      <option value="">{t('— Parent Category —', '— প্যারেন্ট ক্যাটাগরি —')}</option>
                       {categories.map((cat) => (
                         <option key={cat.id} value={cat.id}>
                           {cat.name}
@@ -869,14 +879,14 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                         disabled={addingCategory}
                         className="px-3 py-1 bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-800 font-semibold rounded text-[11px] transition disabled:opacity-50"
                       >
-                        {addingCategory ? 'Adding...' : 'Add Category'}
+                        {addingCategory ? t('Adding...', 'যোগ হচ্ছে...') : t('Add Category', 'যোগ করুন')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowAddCategoryForm(false)}
                         className="text-gray-500 hover:underline text-[11px]"
                       >
-                        Cancel
+                        {t('Cancel', 'বাতিল')}
                       </button>
                     </div>
                   </div>
@@ -890,7 +900,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* 6. Tags Widget */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs">Tags</h3>
+              <h3 className="font-bold text-gray-800 text-xs">{t('Tags', 'ট্যাগসমূহ')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer" />
               </div>
@@ -901,7 +911,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                   type="text"
                   value={tagAddInput}
                   onChange={(e) => setTagAddInput(e.target.value)}
-                  placeholder="Add new tag"
+                  placeholder={t('Add new tag', 'নতুন ট্যাগ লিখুন')}
                   className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs outline-none focus:ring-1 focus:ring-blue-600"
                 />
                 <button
@@ -909,7 +919,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                   onClick={handleAddSingleTag}
                   className="px-3 py-1 bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-semibold rounded text-xs transition shrink-0"
                 >
-                  Add
+                  {t('Add', 'যোগ')}
                 </button>
               </div>
 
@@ -919,9 +929,9 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   className="w-full border border-gray-300 rounded px-2 py-1 text-[11px] outline-none"
-                  placeholder="Tags separated by commas"
+                  placeholder={t('Tags separated by commas', 'কমা দিয়ে ট্যাগ লিখুন')}
                 />
-                <p className="text-[10px] text-gray-400 mt-1">Separate tags with commas</p>
+                <p className="text-[10px] text-gray-400 mt-1">{t('Separate tags with commas', 'প্রতিটি ট্যাগ কমা (,) দিয়ে আলাদা করুন')}</p>
               </div>
             </div>
           </div>
@@ -929,31 +939,31 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           {/* 7. Featured Image Caption & Photo Credit Widget */}
           <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
             <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
-              <h3 className="font-bold text-gray-800 text-xs">Featured Image Caption</h3>
+              <h3 className="font-bold text-gray-800 text-xs">{t('Featured Image Caption', 'ছবির ক্যাপশন ও ক্রেডিট')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer" />
               </div>
             </div>
             <div className="p-3.5 space-y-3">
               <div>
-                <label className="block text-[11px] text-gray-600 mb-1 font-medium">Caption text</label>
+                <label className="block text-[11px] text-gray-600 mb-1 font-medium">{t('Caption text', 'ছবির ক্যাপশন')}</label>
                 <textarea
                   rows={2}
                   value={imageCaption}
                   onChange={(e) => setImageCaption(e.target.value)}
                   className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-blue-600"
-                  placeholder="Enter image caption..."
+                  placeholder={t('Enter image caption...', 'ছবির ক্যাপশন লিখুন...')}
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-gray-600 mb-1 font-medium">Source Attribution / Credit</label>
+                <label className="block text-[11px] text-gray-600 mb-1 font-medium">{t('Source Attribution / Credit', 'ফটো ক্রেডিট / সূত্র')}</label>
                 <input
                   type="text"
                   value={photoCredit}
                   onChange={(e) => setPhotoCredit(e.target.value)}
                   className="w-full border border-gray-300 rounded px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-blue-600"
-                  placeholder="e.g. NEWSphere / Staff Reporter"
+                  placeholder={t('e.g. NEWSphere / Staff Reporter', 'যেমন: NEWSphere / নিজস্ব প্রতিবেদক')}
                 />
               </div>
             </div>
@@ -974,7 +984,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           }}
           className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold rounded-lg text-[13px] transition disabled:opacity-50"
         >
-          Save Draft
+          {t('Save Draft', 'ড্রাফট সেভ')}
         </button>
 
         <button
@@ -982,7 +992,11 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
           disabled={loading}
           className="flex-1 bg-[#031662] hover:bg-[#0693FF] text-white font-bold px-5 py-2 rounded-lg text-[14px] shadow-xs transition disabled:opacity-50"
         >
-          {loading ? 'সেভ হচ্ছে...' : newsId ? 'আপডেট করুন (Update)' : 'পাবলিশ করুন (Publish)'}
+          {loading
+            ? t('Saving...', 'সেভ হচ্ছে...')
+            : newsId
+            ? t('Update', 'আপডেট করুন')
+            : t('Publish', 'পাবলিশ করুন')}
         </button>
       </div>
 
@@ -991,8 +1005,8 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
         isOpen={showFeaturedMediaModal}
         onClose={() => setShowFeaturedMediaModal(false)}
         mode="featured"
-        title="Featured image"
-        actionButtonText="Set featured image"
+        title={t('Featured image', 'ফিচার ছবি')}
+        actionButtonText={t('Set featured image', 'ফিচার ছবি যুক্ত করুন')}
         onSelectMedia={(data) => {
           setFeaturedImage(data.url);
           if (data.caption) {

@@ -12,6 +12,7 @@ import {
   Layers,
   X,
 } from 'lucide-react';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 interface NavbarItem {
   id: string;
@@ -23,6 +24,7 @@ interface NavbarItem {
 }
 
 export default function NavbarMenuManagement() {
+  const { t, fmtNum } = useAdminLang();
   const [menuItems, setMenuItems] = useState<NavbarItem[]>([]);
   const [parentOptions, setParentOptions] = useState<NavbarItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -172,14 +174,20 @@ export default function NavbarMenuManagement() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
-              Navigation Menu
+              {t('Navigation Menu', 'ন্যাভবার মেনু')}
             </h1>
             <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
-              {menuItems.length} Top · {totalDropdownCount} Dropdown
+              {t(
+                `${menuItems.length} Top · ${totalDropdownCount} Dropdown`,
+                `${fmtNum(menuItems.length)}টি মূল · ${fmtNum(totalDropdownCount)}টি ড্রপডাউন`
+              )}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Manage header links, dropdown items, and display order across the portal.
+            {t(
+              'Manage header links, dropdown items, and display order across the portal.',
+              'হেডারের লিংক, ড্রপডাউন মেনু এবং ক্রম পরিচালনা করুন।'
+            )}
           </p>
         </div>
       </div>
@@ -226,11 +234,11 @@ export default function NavbarMenuManagement() {
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
               <FolderPlus size={16} className="text-[#031662]" />
-              <span>{editingId ? 'Edit Menu Item' : 'Add Menu Item'}</span>
+              <span>{editingId ? t('Edit Menu Item', 'মেনু এডিট করুন') : t('Add Menu Item', 'নতুন মেনু যোগ করুন')}</span>
             </h2>
             {editingId && (
               <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-md">
-                Editing
+                {t('Editing', 'এডিটিং')}
               </span>
             )}
           </div>
@@ -238,21 +246,21 @@ export default function NavbarMenuManagement() {
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Menu Label <span className="text-rose-600">*</span>
+                {t('Menu Label', 'মেনুর নাম')} <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
-                placeholder="e.g. বাংলাদেশ"
+                placeholder={t('e.g. Bangladesh', 'যেমন: বাংলাদেশ')}
                 required
               />
             </div>
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                URL / Link Path <span className="text-rose-600">*</span>
+                {t('URL / Link Path', 'URL / লিংক পাথ')} <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
@@ -266,14 +274,14 @@ export default function NavbarMenuManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Parent Menu (For Dropdowns)
+                {t('Parent Menu (For Dropdowns)', 'প্যারেন্ট মেনু (ড্রপডাউনের জন্য)')}
               </label>
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] bg-white text-slate-900 focus:outline-none focus:border-[#031662] transition cursor-pointer"
               >
-                <option value="">None (Primary Top Menu)</option>
+                <option value="">{t('None (Primary Top Menu)', 'নেই (মূল টপ মেনু)')}</option>
                 {parentOptions
                   .filter((opt) => opt.id !== editingId)
                   .map((opt) => (
@@ -286,7 +294,7 @@ export default function NavbarMenuManagement() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                Sort Order
+                {t('Sort Order', 'সাজানোর ক্রম')}
               </label>
               <input
                 type="number"
@@ -304,10 +312,10 @@ export default function NavbarMenuManagement() {
                 className="flex-1 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold py-2.5 px-4 rounded-lg transition disabled:opacity-50"
               >
                 {formLoading
-                  ? 'Saving...'
+                  ? t('Saving...', 'সেভ হচ্ছে...')
                   : editingId
-                  ? 'Update Item'
-                  : 'Add Item'}
+                  ? t('Update Item', 'আপডেট করুন')
+                  : t('Add Item', 'যোগ করুন')}
               </button>
               {editingId && (
                 <button
@@ -315,7 +323,7 @@ export default function NavbarMenuManagement() {
                   onClick={handleCancel}
                   className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium py-2.5 px-3.5 rounded-lg transition"
                 >
-                  Cancel
+                  {t('Cancel', 'বাতিল')}
                 </button>
               )}
             </div>
@@ -327,20 +335,20 @@ export default function NavbarMenuManagement() {
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
               <Layers size={16} className="text-slate-500" />
-              <span>Navbar Structure</span>
+              <span>{t('Navbar Structure', 'ন্যাভবার তালিকা')}</span>
             </h2>
-            <span className="text-[12px] text-slate-400">Dropdown Hierarchy</span>
+            <span className="text-[12px] text-slate-400">{t('Dropdown Hierarchy', 'ড্রপডাউন ক্রম')}</span>
           </div>
 
           <div className="p-4 sm:p-5">
             {loading ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
                 <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
-                Loading navbar items...
+                {t('Loading navbar items...', 'মেনু লোড হচ্ছে...')}
               </div>
             ) : menuItems.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-[13px]">
-                No menu items found.
+                {t('No menu items found.', 'কোনো মেনু আইটেম পাওয়া যায়নি।')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -452,12 +460,15 @@ export default function NavbarMenuManagement() {
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Delete Menu Item</h3>
+                <h3 className="text-[15px] font-bold text-slate-900">{t('Delete Menu Item', 'মেনু আইটেম মুছবেন?')}</h3>
                 <p className="text-[13px] text-slate-500 mt-1">
-                  Are you sure you want to delete{' '}
+                  {t('Are you sure you want to delete', 'আপনি কি নিশ্চিত যে মুছতে চান')}{' '}
                   <span className="font-semibold text-slate-800">&ldquo;{deleteTarget.name}&rdquo;</span>?
                   {deleteTarget.subItems && deleteTarget.subItems.length > 0
-                    ? ` This will also remove ${deleteTarget.subItems.length} dropdown items.`
+                    ? t(
+                        ` This will also remove ${deleteTarget.subItems.length} dropdown items.`,
+                        ` এর সাথে থাকা ${fmtNum(deleteTarget.subItems.length)}টি ড্রপডাউন আইটেমও মুছে যাবে।`
+                      )
                     : ''}
                 </p>
               </div>
@@ -476,7 +487,7 @@ export default function NavbarMenuManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-                Cancel
+                {t('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
@@ -484,7 +495,7 @@ export default function NavbarMenuManagement() {
                 disabled={deleting}
                 className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('Deleting...', 'মুছে ফেলা হচ্ছে...') : t('Delete', 'মুছুন')}
               </button>
             </div>
           </div>

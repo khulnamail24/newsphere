@@ -3,14 +3,18 @@
 import { useEffect, useState } from 'react';
 import { Sparkles, Play, Loader2 } from 'lucide-react';
 import LaunchCelebration from './launch-celebration';
+import { useAdminLang } from '@/components/admin-lang-context';
 
 export default function AdminCelebrationToggle() {
+  const { t } = useAdminLang();
   const [enabled, setEnabled] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [previewKey, setPreviewKey] = useState<number>(0);
   const [previewing, setPreviewing] = useState<boolean>(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedbackKey, setFeedbackKey] = useState<'on' | 'off' | 'save_err' | 'conn_err' | null>(
+    null
+  );
 
   useEffect(() => {
     (async () => {
@@ -32,7 +36,7 @@ export default function AdminCelebrationToggle() {
     if (saving) return;
     const nextState = !enabled;
     setSaving(true);
-    setFeedback(null);
+    setFeedbackKey(null);
     try {
       const res = await fetch('/api/celebration', {
         method: 'PUT',
@@ -43,20 +47,40 @@ export default function AdminCelebrationToggle() {
         const data = await res.json();
         const isNowOn = Boolean(data?.enabled);
         setEnabled(isNowOn);
-        setFeedback(isNowOn ? 'হোমপেজে সেলিব্রেশন চালু করা হয়েছে' : 'সেলিব্রেশন বন্ধ করা হয়েছে');
+        setFeedbackKey(isNowOn ? 'on' : 'off');
         if (isNowOn) {
           setPreviewKey((k) => k + 1);
           setPreviewing(true);
         }
       } else {
-        setFeedback('সেভ করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+        setFeedbackKey('save_err');
       }
     } catch {
-      setFeedback('সার্ভারে সংযোগ করা যায়নি।');
+      setFeedbackKey('conn_err');
     } finally {
       setSaving(false);
     }
   };
+
+  const feedbackText =
+    feedbackKey === 'on'
+      ? t(
+          'Celebration animation enabled on homepage',
+          'হোমপেজে সেলিব্রেশন চালু করা হয়েছে'
+        )
+      : feedbackKey === 'off'
+      ? t('Celebration animation turned off', 'সেলিব্রেশন বন্ধ করা হয়েছে')
+      : feedbackKey === 'save_err'
+      ? t(
+          'Failed to save setting. Please try again.',
+          'সেভ করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।'
+        )
+      : feedbackKey === 'conn_err'
+      ? t('Could not connect to server.', 'সার্ভারে সংযোগ করা যায়নি।')
+      : t(
+          'When enabled, confetti and fireworks play when visitors open the homepage.',
+          'চালু করলে হোমপেজ ওপেন হওয়ার সাথে সাথে জরি ও তারাবাজির অ্যানিমেশন দেখাবে।'
+        );
 
   return (
     <>
@@ -82,7 +106,10 @@ export default function AdminCelebrationToggle() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13.5px] font-semibold text-slate-900">
-                উদ্বোধন সেলিব্রেশন অ্যানিমেশন
+                {t(
+                  'Launch Celebration Animation',
+                  'উদ্বোধন সেলিব্রেশন অ্যানিমেশন'
+                )}
               </span>
               {!loading && (
                 <span
@@ -92,13 +119,11 @@ export default function AdminCelebrationToggle() {
                       : 'bg-slate-100 text-slate-500'
                   }`}
                 >
-                  {enabled ? 'চালু আছে' : 'বন্ধ আছে'}
+                  {enabled ? t('Active', 'চালু আছে') : t('Off', 'বন্ধ আছে')}
                 </span>
               )}
             </div>
-            <p className="text-[12px] text-slate-500 truncate">
-              {feedback || 'চালু করলে হোমপেজ ওপেন হওয়ার সাথে সাথে জরি ও তারাবাজির অ্যানিমেশন দেখাবে।'}
-            </p>
+            <p className="text-[12px] text-slate-500 truncate">{feedbackText}</p>
           </div>
         </div>
 
@@ -112,7 +137,7 @@ export default function AdminCelebrationToggle() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 transition-colors cursor-pointer"
           >
             <Play size={13} className="text-[#0693FF]" />
-            <span>প্রিভিউ</span>
+            <span>{t('Preview', 'প্রিভিউ')}</span>
           </button>
 
           <button
@@ -124,7 +149,7 @@ export default function AdminCelebrationToggle() {
             className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
               enabled ? 'bg-emerald-600' : 'bg-slate-300'
             }`}
-            title={enabled ? 'বন্ধ করুন' : 'চালু করুন'}
+            title={enabled ? t('Turn off', 'বন্ধ করুন') : t('Turn on', 'চালু করুন')}
           >
             <span
               className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-xs transition-transform ${
