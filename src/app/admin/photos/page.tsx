@@ -1,15 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { 
-  Upload, 
-  X, 
-  Trash2, 
-  Camera, 
-  Image as ImageIcon,
+import {
+  Upload,
+  X,
+  Trash2,
+  Camera,
   CheckCircle2,
   AlertCircle,
-  Sparkles
+  Image as ImageIcon,
 } from 'lucide-react';
 
 interface GalleryPhoto {
@@ -29,11 +28,15 @@ export default function PhotoGalleryManagement() {
   const [caption, setCaption] = useState('');
   const [credit, setCredit] = useState('');
   const [order, setOrder] = useState('0');
-  
+
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Delete modal
+  const [deleteTarget, setDeleteTarget] = useState<GalleryPhoto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchPhotos = async () => {
     setLoading(true);
@@ -75,7 +78,7 @@ export default function PhotoGalleryManagement() {
       } else {
         setError(data.error || 'Failed to upload photo.');
       }
-    } catch (err) {
+    } catch {
       setError('Upload error occurred.');
     } finally {
       setUploading(false);
@@ -101,13 +104,13 @@ export default function PhotoGalleryManagement() {
           imageUrl,
           caption: caption.trim() || null,
           credit: credit.trim() || null,
-          order: parseInt(order) || 0,
+          order: parseInt(order, 10) || 0,
         }),
       });
 
       const data = await res.json();
       if (res.ok) {
-        setSuccess('New photo added to gallery successfully!');
+        setSuccess('Photo added to gallery successfully.');
         setImageUrl('');
         setCaption('');
         setCredit('');
@@ -116,197 +119,298 @@ export default function PhotoGalleryManagement() {
       } else {
         setError(data.error || 'Failed to save photo.');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to send request.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this photo?')) {
-      return;
-    }
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     setError('');
     try {
-      const res = await fetch(`/api/photos/${id}`, {
+      const res = await fetch(`/api/photos/${deleteTarget.id}`, {
         method: 'DELETE',
       });
       if (res.ok) {
         setSuccess('Photo deleted successfully.');
+        setDeleteTarget(null);
         fetchPhotos();
       } else {
         const err = await res.json();
         setError(err.error || 'Failed to delete photo.');
+        setDeleteTarget(null);
       }
-    } catch (err) {
+    } catch {
       setError('Network error occurred.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10 font-sans">
-      {/* Header */}
-      <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-red-600 mb-1">
-            <Camera size={16} />
-            <span>Photo Features Management</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <span>Photo Gallery Management</span>
-            <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
+              Photo Gallery
+            </h1>
+            <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
               {photos.length} Photos
             </span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Upload and feature high quality photo gallery images and captions on homepage.
+          </div>
+          <p className="text-[13px] text-slate-500 mt-0.5">
+            Upload editorial photos, captions, and credits for the homepage and photo gallery.
           </p>
         </div>
       </div>
 
-      {/* Alerts */}
+      {/* Feedback Alerts */}
       {success && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 size={18} />
-          <span>{success}</span>
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-[13px] font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+            <span>{success}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccess('')}
+            className="text-emerald-600 hover:text-emerald-900 p-0.5"
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-          <AlertCircle size={18} />
-          <span>{error}</span>
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-[13px] font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} className="shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="text-rose-600 hover:text-rose-900 p-0.5"
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Upload Form */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-          <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2 border-b border-slate-100 pb-3">
-            <Upload size={18} className="text-red-600" />
-            <span>Upload New Photo</span>
-          </h3>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 overflow-hidden lg:sticky lg:top-20">
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
+            <Camera size={16} className="text-[#031662]" />
+            <h2 className="text-[14px] font-semibold text-slate-900">Upload New Photo</h2>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs font-semibold text-slate-700">
+          <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
-              <label className="block mb-1.5 font-extrabold text-slate-900">Gallery Image File <span className="text-red-600">*</span></label>
+              <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                Gallery Image <span className="text-rose-600">*</span>
+              </label>
               {imageUrl ? (
-                <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center group">
+                <div className="relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
                   <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setImageUrl('')}
-                    className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full shadow-md transition"
+                    className="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white p-1.5 rounded-lg transition"
+                    title="Remove photo"
                   >
                     <X size={14} />
                   </button>
                 </div>
               ) : (
-                <label className="aspect-video border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-red-600 transition bg-slate-50">
+                <label className="aspect-video border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#031662] hover:bg-blue-50/30 transition bg-slate-50 px-4 text-center">
                   {uploading ? (
-                    <span className="text-xs font-bold text-red-600 animate-pulse">Uploading...</span>
+                    <span className="text-[12px] font-semibold text-[#031662]">Uploading...</span>
                   ) : (
                     <>
-                      <Upload size={22} className="text-slate-400 mb-1.5" />
-                      <span className="text-xs font-bold text-slate-600">Select Photo</span>
+                      <Upload size={20} className="text-slate-400 mb-1.5" />
+                      <span className="text-[13px] font-semibold text-slate-700">
+                        Click to select photo
+                      </span>
+                      <span className="text-[11px] text-slate-400 mt-0.5">
+                        JPG, PNG, or WebP
+                      </span>
                     </>
                   )}
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    disabled={uploading}
+                  />
                 </label>
               )}
             </div>
 
             <div>
-              <label className="block mb-1.5 font-bold text-slate-900">Photo Caption (Optional)</label>
-              <input
-                type="text"
+              <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                Caption (Optional)
+              </label>
+              <textarea
+                rows={2}
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="e.g. Scenic sunset view of Rupsha River"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold focus:outline-none focus:border-red-500 focus:bg-white transition"
+                placeholder="Write a concise photo caption..."
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
               />
             </div>
 
-            <div>
-              <label className="block mb-1.5 font-bold text-slate-900">Photo Credit (Optional)</label>
-              <input
-                type="text"
-                value={credit}
-                onChange={(e) => setCredit(e.target.value)}
-                placeholder="e.g. NEWSphere / Staff Photographer"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold focus:outline-none focus:border-red-500 focus:bg-white transition"
-              />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+              <div>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Photo Credit (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={credit}
+                  onChange={(e) => setCredit(e.target.value)}
+                  placeholder="e.g. NEWSphere / PID"
+                  className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
+                />
+              </div>
 
-            <div>
-              <label className="block mb-1.5 font-bold text-slate-900">Sort Order</label>
-              <input
-                type="number"
-                value={order}
-                onChange={(e) => setOrder(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold focus:outline-none focus:border-red-500 focus:bg-white transition"
-              />
+              <div>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Sort Order
+                </label>
+                <input
+                  type="number"
+                  value={order}
+                  onChange={(e) => setOrder(e.target.value)}
+                  className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#031662] transition"
+                />
+              </div>
             </div>
 
             <button
               type="submit"
-              disabled={submitting}
-              className="w-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs sm:text-sm py-3 rounded-2xl transition disabled:opacity-50 shadow-md shadow-red-600/20"
+              disabled={submitting || uploading}
+              className="w-full bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] py-2.5 px-4 rounded-lg transition disabled:opacity-50"
             >
               {submitting ? 'Publishing...' : 'Add to Gallery'}
             </button>
           </form>
         </div>
 
-        {/* Gallery Cards (Right Column) */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-          <h3 className="font-extrabold text-slate-900 text-base border-b border-slate-100 pb-3 flex items-center justify-between">
-            <span>Photo Gallery Items</span>
-            <span className="text-xs text-slate-400 font-bold">Total: {photos.length} Photos</span>
-          </h3>
+        {/* Gallery Grid */}
+        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="text-[14px] font-semibold text-slate-900 flex items-center gap-2">
+              <ImageIcon size={16} className="text-slate-500" />
+              <span>Published Photos</span>
+            </h2>
+            <span className="text-[12px] text-slate-400">{photos.length} total</span>
+          </div>
 
-          {loading ? (
-            <div className="text-center py-12 text-slate-400 font-bold">
-              <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-red-600 mx-auto mb-2"></div>
-              Loading gallery...
-            </div>
-          ) : photos.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 font-medium">No photos found.</div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {photos.map((photo) => (
-                <div key={photo.id} className="border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs bg-white group flex flex-col justify-between">
-                  <div>
-                    <div className="aspect-video bg-slate-100 overflow-hidden relative">
-                      <img src={photo.imageUrl} alt={photo.caption || 'Photo'} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                      <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
-                        Order: {photo.order}
-                      </span>
-                    </div>
-                    {photo.caption && (
-                      <div className="p-3">
-                        <p className="text-xs font-extrabold text-slate-900 line-clamp-2">{photo.caption}</p>
-                        {photo.credit && <span className="text-[10px] text-slate-400 font-semibold block mt-1">Photo: {photo.credit}</span>}
+          <div className="p-4 sm:p-5">
+            {loading ? (
+              <div className="text-center py-12 text-slate-400 text-[13px]">
+                <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
+                Loading gallery...
+              </div>
+            ) : photos.length === 0 ? (
+              <div className="text-center py-12 text-slate-400 text-[13px]">
+                No photos uploaded yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {photos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col justify-between group"
+                  >
+                    <div>
+                      <div className="aspect-video bg-slate-100 overflow-hidden relative">
+                        <img
+                          src={photo.imageUrl}
+                          alt={photo.caption || 'Gallery photo'}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
+                        />
+                        <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
+                          #{photo.order}
+                        </span>
                       </div>
-                    )}
+                      <div className="p-3.5">
+                        <p className="text-[13px] font-medium text-slate-800 line-clamp-2 leading-snug">
+                          {photo.caption || 'Untitled photo'}
+                        </p>
+                        {photo.credit && (
+                          <span className="text-[11px] text-slate-400 block mt-1">
+                            Credit: {photo.credit}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(photo)}
+                        className="inline-flex items-center gap-1.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition"
+                      >
+                        <Trash2 size={14} />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="p-3 pt-0 flex justify-end">
-                    <button
-                      onClick={() => handleDelete(photo.id)}
-                      className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-xl transition flex items-center gap-1 text-xs font-bold"
-                    >
-                      <Trash2 size={14} />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[15px] font-bold text-slate-900">Delete Photo</h3>
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Remove this photo from the gallery permanently?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

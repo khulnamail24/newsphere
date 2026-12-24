@@ -2,19 +2,18 @@
 
 import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
-import { 
-  UserPlus, 
-  Pencil, 
-  Trash2, 
-  ShieldAlert, 
-  Lock, 
-  Mail, 
-  User as UserIcon, 
-  X, 
-  CheckCircle2, 
+import {
+  UserPlus,
+  Pencil,
+  Trash2,
+  ShieldAlert,
+  Lock,
+  Mail,
+  User as UserIcon,
+  X,
+  CheckCircle2,
   AlertCircle,
-  Users,
-  ShieldCheck
+  ShieldCheck,
 } from 'lucide-react';
 
 interface User {
@@ -37,6 +36,8 @@ export default function RoleManagementPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -46,6 +47,10 @@ export default function RoleManagementPage() {
     role: 'REPORTER',
     bio: '',
   });
+
+  const sessionUser = session?.user as { id?: string; role?: string } | undefined;
+  const role = sessionUser?.role || '';
+  const currentUserId = sessionUser?.id || '';
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -58,14 +63,12 @@ export default function RoleManagementPage() {
       }
       const data = await res.json();
       setUsers(data);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
     } finally {
       setLoading(false);
     }
   };
-
-  const role = (session?.user as any)?.role;
 
   useEffect(() => {
     if (session && ['SUPER_ADMIN', 'ADMIN'].includes(role)) {
@@ -75,22 +78,21 @@ export default function RoleManagementPage() {
 
   if (status === 'loading') {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-600"></div>
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="animate-spin rounded-full h-7 w-7 border-2 border-slate-200 border-t-[#031662]" />
       </div>
     );
   }
 
-  // Security Check: Only SUPER_ADMIN and ADMIN allowed
   if (!session || !['SUPER_ADMIN', 'ADMIN'].includes(role)) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-3xl p-8 text-center max-w-2xl mx-auto my-12 shadow-sm font-sans">
-        <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
-          <ShieldAlert size={32} />
+      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-lg mx-auto my-12">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-100">
+          <ShieldAlert size={22} />
         </div>
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Unauthorized Access!</h2>
-        <p className="text-slate-600 text-xs sm:text-sm mb-4">
-          This page is restricted to Admin or Super Admin users only.
+        <h2 className="text-[16px] font-bold text-slate-900">Unauthorized Access</h2>
+        <p className="text-[13px] text-slate-500 mt-1">
+          This section is restricted to Admin and Super Admin accounts.
         </p>
       </div>
     );
@@ -100,7 +102,7 @@ export default function RoleManagementPage() {
     e.preventDefault();
     setError('');
     setSuccess('');
-    
+
     try {
       const res = await fetch('/api/users', {
         method: 'POST',
@@ -113,12 +115,12 @@ export default function RoleManagementPage() {
         throw new Error(data.error || 'Failed to create user.');
       }
 
-      setSuccess('New user added successfully.');
+      setSuccess('New team member added successfully.');
       setIsAddModalOpen(false);
       setFormData({ name: '', email: '', password: '', role: 'REPORTER', bio: '' });
       fetchUsers();
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
     }
   };
 
@@ -130,7 +132,7 @@ export default function RoleManagementPage() {
     if (!currentUser) return;
 
     try {
-      const payload: any = {
+      const payload: Record<string, string> = {
         name: formData.name,
         email: formData.email,
         role: formData.role,
@@ -157,26 +159,27 @@ export default function RoleManagementPage() {
       setFormData({ name: '', email: '', password: '', role: 'REPORTER', bio: '' });
       setCurrentUser(null);
       fetchUsers();
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
     }
   };
 
-  const handleDelete = async (user: User) => {
-    if (user.id === (session.user as any).id) {
-      alert('You cannot delete your own account!');
+  const requestDelete = (user: User) => {
+    if (user.id === currentUserId) {
+      setError('You cannot delete your own account.');
       return;
     }
+    setDeleteTarget(user);
+  };
 
-    if (!confirm(`Are you sure you want to delete ${user.name}?`)) {
-      return;
-    }
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     setError('');
     setSuccess('');
 
     try {
-      const res = await fetch(`/api/users/${user.id}`, {
+      const res = await fetch(`/api/users/${deleteTarget.id}`, {
         method: 'DELETE',
       });
 
@@ -185,10 +188,14 @@ export default function RoleManagementPage() {
         throw new Error(data.error || 'Failed to delete user.');
       }
 
-      setSuccess('User deleted successfully.');
+      setSuccess(`"${deleteTarget.name}" removed successfully.`);
+      setDeleteTarget(null);
       fetchUsers();
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -204,148 +211,175 @@ export default function RoleManagementPage() {
     setIsEditModalOpen(true);
   };
 
-  const getRoleBadge = (role: string) => {
-    switch (role) {
+  const getRoleBadge = (userRole: string) => {
+    switch (userRole) {
       case 'SUPER_ADMIN':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200">
-            <ShieldCheck size={13} />
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+            <ShieldCheck size={12} />
             <span>Super Admin</span>
           </span>
         );
       case 'ADMIN':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-purple-50 text-purple-750 border border-purple-200">
-            <span>Admin</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+            Admin
           </span>
         );
       case 'EDITOR':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-blue-50 text-blue-700 border border-blue-200">
-            <span>Editor</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            Editor
           </span>
         );
       case 'AUTHOR':
       case 'REPORTER':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span>Author</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {userRole === 'REPORTER' ? 'Reporter' : 'Author'}
           </span>
         );
       case 'SUB_EDITOR':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200">
-            <span>Sub Editor</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            Sub Editor
           </span>
         );
       case 'CONTRIBUTOR':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-teal-50 text-teal-700 border border-teal-200">
-            <span>Contributor</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+            Contributor
           </span>
         );
       case 'ADVERTISEMENT_MANAGER':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-amber-50 text-amber-700 border border-amber-200">
-            <span>Ad Manager</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            Ad Manager
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-            {role}
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+            {userRole}
           </span>
         );
     }
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10 font-sans">
-      {/* Header section */}
-      <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-red-600 mb-1">
-            <Users size={16} />
-            <span>Team Permissions & Access Control</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <span>Users & Roles Management</span>
-            <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200">
-              Total {users.length} Users
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
+              Team &amp; Users
+            </h1>
+            <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
+              {users.length} Members
             </span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Manage editorial and technical team user accounts, roles, and permissions.
+          </div>
+          <p className="text-[13px] text-slate-500 mt-0.5">
+            Manage editorial staff accounts, newsroom roles, and portal permissions.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => {
             setFormData({ name: '', email: '', password: '', role: 'REPORTER', bio: '' });
             setIsAddModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-md shadow-red-600/20 transition transform hover:-translate-y-0.5 shrink-0"
+          className="inline-flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white font-semibold text-[13px] px-4 py-2 rounded-lg transition self-start sm:self-auto"
         >
-          <UserPlus size={18} />
+          <UserPlus size={15} />
           <span>Add New User</span>
         </button>
       </div>
 
-      {/* Alerts */}
+      {/* Feedback Alerts */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-          <AlertCircle size={18} />
-          <span>{error}</span>
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-[13px] font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} className="shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setError('')} className="text-rose-600 p-0.5">
+            <X size={15} />
+          </button>
         </div>
       )}
       {success && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 size={18} />
-          <span>{success}</span>
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-[13px] font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setSuccess('')} className="text-emerald-600 p-0.5">
+            <X size={15} />
+          </button>
         </div>
       )}
 
-      {/* Users Desktop Table & Mobile Responsive Cards */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {/* Mobile View: Responsive Cards List */}
+      {/* Users Container */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        {/* Mobile Cards View */}
         <div className="block md:hidden divide-y divide-slate-100">
           {loading ? (
-            <div className="p-8 text-center text-slate-400 font-bold">
-              <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-red-600 mx-auto mb-2"></div>
+            <div className="p-10 text-center text-slate-400 text-[13px]">
+              <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
               Loading users...
             </div>
           ) : users.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 font-medium">No users found.</div>
+            <div className="p-10 text-center text-slate-400 text-[13px]">No users found.</div>
           ) : (
             users.map((user) => (
               <div key={user.id} className="p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-slate-200 to-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-black text-sm shrink-0">
-                      {user.name.charAt(0)}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#031662] text-white flex items-center justify-center font-semibold text-[13px] shrink-0">
+                      {user.name.charAt(0).toUpperCase()}
                     </div>
-                    <div>
-                      <span className="font-extrabold text-slate-900 block text-sm">{user.name}</span>
-                      <span className="text-xs text-slate-500 font-medium block truncate max-w-[180px]">{user.email}</span>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 text-[14px] truncate">
+                        {user.name}
+                      </div>
+                      <div className="text-[12px] text-slate-500 truncate">{user.email}</div>
                     </div>
                   </div>
-                  {getRoleBadge(user.role)}
+                  <div className="shrink-0">{getRoleBadge(user.role)}</div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-                  <span>Joined {new Date(user.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                {user.bio && (
+                  <p className="text-[12px] text-slate-500 line-clamp-2">{user.bio}</p>
+                )}
+
+                <div className="flex items-center justify-between text-[12px] text-slate-400 pt-2.5 border-t border-slate-100">
+                  <span>
+                    Joined{' '}
+                    {new Date(user.createdAt).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={() => openEditModal(user)}
                       disabled={user.role === 'SUPER_ADMIN' && role === 'ADMIN'}
-                      className="px-3 py-1 bg-blue-50 text-blue-700 font-bold rounded-lg border border-blue-200 text-xs"
+                      className="px-3 py-1 bg-blue-50 text-[#031662] font-semibold rounded-lg border border-blue-100 text-[12px] disabled:opacity-30"
                     >
                       Edit
                     </button>
                     <button
-                      onClick={() => handleDelete(user)}
-                      disabled={user.id === (session.user as any).id || (user.role === 'SUPER_ADMIN' && role === 'ADMIN')}
-                      className="px-3 py-1 bg-red-50 text-red-700 font-bold rounded-lg border border-red-200 text-xs disabled:opacity-30"
+                      type="button"
+                      onClick={() => requestDelete(user)}
+                      disabled={
+                        user.id === currentUserId ||
+                        (user.role === 'SUPER_ADMIN' && role === 'ADMIN')
+                      }
+                      className="px-3 py-1 bg-rose-50 text-rose-700 font-semibold rounded-lg border border-rose-200 text-[12px] disabled:opacity-30"
                     >
                       Delete
                     </button>
@@ -356,70 +390,79 @@ export default function RoleManagementPage() {
           )}
         </div>
 
-        {/* Desktop View: Full Table */}
+        {/* Desktop Table View */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="bg-slate-50/70 border-b border-slate-150 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                <th className="px-6 py-4">User Name</th>
-                <th className="px-6 py-4">Email Address</th>
-                <th className="px-6 py-4">Role</th>
-                <th className="px-6 py-4">Joined Date</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="px-5 py-3.5">Member</th>
+                <th className="px-5 py-3.5">Email</th>
+                <th className="px-5 py-3.5">Role</th>
+                <th className="px-5 py-3.5">Joined</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-100 text-[13px]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-400 font-bold">
-                    <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-red-600 mx-auto mb-2"></div>
+                  <td colSpan={5} className="px-5 py-12 text-center text-slate-400">
+                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
                     Loading users...
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-400 font-medium">
+                  <td colSpan={5} className="px-5 py-12 text-center text-slate-400">
                     No users found.
                   </td>
                 </tr>
               ) : (
                 users.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50/80 transition group">
-                    <td className="px-6 py-4">
+                  <tr key={user.id} className="hover:bg-slate-50 transition">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-slate-200 to-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-black text-sm shrink-0 shadow-2xs">
-                          {user.name.charAt(0)}
+                        <div className="w-9 h-9 rounded-lg bg-[#031662] text-white flex items-center justify-center font-semibold text-[13px] shrink-0">
+                          {user.name.charAt(0).toUpperCase()}
                         </div>
-                        <div>
-                          <span className="font-extrabold text-slate-900 block text-sm">{user.name}</span>
-                          {user.bio && <span className="text-[11px] text-slate-400 block line-clamp-1">{user.bio}</span>}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900">{user.name}</div>
+                          {user.bio && (
+                            <div className="text-[11.5px] text-slate-500 line-clamp-1">
+                              {user.bio}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-slate-700 font-semibold">{user.email}</td>
-                    <td className="px-6 py-4">{getRoleBadge(user.role)}</td>
-                    <td className="px-6 py-4 text-slate-500 font-medium">
+                    <td className="px-5 py-3.5 text-slate-700">{user.email}</td>
+                    <td className="px-5 py-3.5">{getRoleBadge(user.role)}</td>
+                    <td className="px-5 py-3.5 text-slate-500 text-[12px]">
                       {new Date(user.createdAt).toLocaleDateString('en-US', {
                         year: 'numeric',
                         month: 'short',
-                        day: 'numeric'
+                        day: 'numeric',
                       })}
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
                         <button
+                          type="button"
                           onClick={() => openEditModal(user)}
                           disabled={user.role === 'SUPER_ADMIN' && role === 'ADMIN'}
-                          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition disabled:opacity-30"
-                          title="Edit User"
+                          className="p-1.5 text-slate-500 hover:text-[#031662] hover:bg-blue-50 rounded-lg transition disabled:opacity-30"
+                          title="Edit user"
                         >
                           <Pencil size={15} />
                         </button>
                         <button
-                          onClick={() => handleDelete(user)}
-                          disabled={user.id === (session.user as any).id || (user.role === 'SUPER_ADMIN' && role === 'ADMIN')}
-                          className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition disabled:opacity-30"
-                          title="Delete User"
+                          type="button"
+                          onClick={() => requestDelete(user)}
+                          disabled={
+                            user.id === currentUserId ||
+                            (user.role === 'SUPER_ADMIN' && role === 'ADMIN')
+                          }
+                          className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition disabled:opacity-30"
+                          title="Delete user"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -435,108 +478,117 @@ export default function RoleManagementPage() {
 
       {/* Add User Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                <UserPlus size={18} className="text-red-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-xl overflow-hidden border border-slate-200 max-h-[90vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-2">
+                <UserPlus size={16} className="text-[#031662]" />
                 <span>Add New User</span>
               </h3>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 rounded-full p-1 transition"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
-            
-            <form onSubmit={handleAddSubmit} className="p-6 space-y-4 text-xs font-semibold text-slate-700">
+
+            <form onSubmit={handleAddSubmit} className="p-5 space-y-4 overflow-y-auto">
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Full Name</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Full Name <span className="text-rose-600">*</span>
+                </label>
                 <div className="relative">
-                  <UserIcon size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                  <UserIcon size={15} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. John Doe"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 focus:bg-white font-bold transition"
+                    placeholder="e.g. Tariqul Islam"
+                    className="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Email Address</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Email Address <span className="text-rose-600">*</span>
+                </label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                  <Mail size={15} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="e.g. mail@example.com"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 focus:bg-white font-bold transition"
+                    placeholder="mail@newspherebd.com"
+                    className="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Password</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Password <span className="text-rose-600">*</span>
+                </label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                  <Lock size={15} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="password"
                     required
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     placeholder="At least 6 characters"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 focus:bg-white font-bold transition"
+                    className="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Role</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Role
+                </label>
                 <select
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 bg-slate-50 font-bold transition cursor-pointer"
+                  className="w-full px-3 py-2 text-[13px] border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#031662] cursor-pointer"
                 >
                   <option value="AUTHOR">Author (Publish own posts)</option>
                   <option value="REPORTER">Reporter</option>
                   <option value="SUB_EDITOR">Sub Editor</option>
-                  <option value="EDITOR">Editor (Publish & Edit all posts)</option>
+                  <option value="EDITOR">Editor (Publish &amp; Edit all posts)</option>
                   <option value="ADVERTISEMENT_MANAGER">Ad Manager</option>
                   <option value="ADMIN">Admin</option>
-                  {role === 'SUPER_ADMIN' && (
-                    <option value="SUPER_ADMIN">Super Admin</option>
-                  )}
+                  {role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Admin</option>}
                 </select>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Short Bio (Optional)</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Short Bio (Optional)
+                </label>
                 <textarea
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   placeholder="e.g. Senior Staff Reporter"
                   rows={2}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 font-semibold transition"
+                  className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
                 />
               </div>
 
-              <div className="pt-2 flex gap-3">
+              <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-2xl transition"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium rounded-lg transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="w-1/2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black py-3 rounded-2xl shadow-xs transition"
+                  className="px-4 py-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold rounded-lg transition"
                 >
                   Add User
                 </button>
@@ -548,113 +600,120 @@ export default function RoleManagementPage() {
 
       {/* Edit User Modal */}
       {isEditModalOpen && currentUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                <Pencil size={18} className="text-blue-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-xl overflow-hidden border border-slate-200 max-h-[90vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-2">
+                <Pencil size={16} className="text-[#031662]" />
                 <span>Edit User Details</span>
               </h3>
-              <button 
+              <button
+                type="button"
                 onClick={() => {
                   setIsEditModalOpen(false);
                   setCurrentUser(null);
                 }}
-                className="text-slate-400 hover:text-slate-600 rounded-full p-1 transition"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
-            
-            <form onSubmit={handleEditSubmit} className="p-6 space-y-4 text-xs font-semibold text-slate-700">
+
+            <form onSubmit={handleEditSubmit} className="p-5 space-y-4 overflow-y-auto">
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Full Name</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Full Name <span className="text-rose-600">*</span>
+                </label>
                 <div className="relative">
-                  <UserIcon size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                  <UserIcon size={15} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 focus:bg-white font-bold transition"
+                    className="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#031662] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Email Address</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Email Address <span className="text-rose-600">*</span>
+                </label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                  <Mail size={15} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 focus:bg-white font-bold transition"
+                    className="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#031662] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">
-                  Change Password (Optional)
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  New Password (Optional)
                 </label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                  <Lock size={15} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="password"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     placeholder="Leave empty to keep unchanged"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 focus:bg-white font-bold transition"
+                    className="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#031662] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Role</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Role
+                </label>
                 <select
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  disabled={currentUser.id === (session.user as any).id}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 bg-slate-50 font-bold transition cursor-pointer disabled:opacity-50"
+                  disabled={currentUser.id === currentUserId}
+                  className="w-full px-3 py-2 text-[13px] border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#031662] cursor-pointer disabled:opacity-50"
                 >
                   <option value="AUTHOR">Author (Publish own posts)</option>
                   <option value="REPORTER">Reporter</option>
                   <option value="SUB_EDITOR">Sub Editor</option>
-                  <option value="EDITOR">Editor (Publish & Edit all posts)</option>
+                  <option value="EDITOR">Editor (Publish &amp; Edit all posts)</option>
                   <option value="ADVERTISEMENT_MANAGER">Ad Manager</option>
                   <option value="ADMIN">Admin</option>
-                  {role === 'SUPER_ADMIN' && (
-                    <option value="SUPER_ADMIN">Super Admin</option>
-                  )}
+                  {role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Admin</option>}
                 </select>
               </div>
 
               <div>
-                <label className="block mb-1.5 font-bold text-slate-900">Short Bio (Optional)</label>
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                  Short Bio (Optional)
+                </label>
                 <textarea
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   rows={2}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-red-500 font-semibold transition"
+                  className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#031662] transition"
                 />
               </div>
 
-              <div className="pt-2 flex gap-3">
+              <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setIsEditModalOpen(false);
                     setCurrentUser(null);
                   }}
-                  className="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-2xl transition"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium rounded-lg transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="w-1/2 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-2xl shadow-xs transition"
+                  className="px-4 py-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold rounded-lg transition"
                 >
                   Update User
                 </button>
@@ -663,7 +722,49 @@ export default function RoleManagementPage() {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[15px] font-bold text-slate-900">Delete User</h3>
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Are you sure you want to remove{' '}
+                  <span className="font-semibold text-slate-800">{deleteTarget.name}</span> from
+                  the newsroom?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

@@ -2,23 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import {
-  Sparkles,
   Plus,
   Trash2,
   Save,
   CheckCircle2,
   AlertCircle,
-  GripVertical,
-  Type,
-  ToggleLeft,
-  ToggleRight,
-  Info,
-  Layers,
   ArrowUp,
   ArrowDown,
-  Eye,
   Radio,
   Newspaper,
+  X,
 } from 'lucide-react';
 
 export default function BreakingNewsAdminPage() {
@@ -36,7 +29,7 @@ export default function BreakingNewsAdminPage() {
     setLoading(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/breaking-news');
+      const res = await fetch('/api/breaking-news', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok) {
         setIsActive(Boolean(data.isActive));
@@ -46,10 +39,10 @@ export default function BreakingNewsAdminPage() {
           setTitles(['']);
         }
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to load configuration' });
+        setMessage({ type: 'error', text: data.error || 'কনফিগারেশন লোড করতে সমস্যা হয়েছে।' });
       }
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Server connection failed' });
+    } catch {
+      setMessage({ type: 'error', text: 'সার্ভারের সাথে সংযোগ করা যায়নি।' });
     } finally {
       setLoading(false);
     }
@@ -70,17 +63,14 @@ export default function BreakingNewsAdminPage() {
       setTitles(['']);
       return;
     }
-    const updated = titles.filter((_, i) => i !== index);
-    setTitles(updated);
+    setTitles(titles.filter((_, i) => i !== index));
   };
 
   const moveTitle = (index: number, direction: 'up' | 'down') => {
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= titles.length) return;
     const updated = [...titles];
-    const temp = updated[index];
-    updated[index] = updated[targetIndex];
-    updated[targetIndex] = temp;
+    [updated[index], updated[targetIndex]] = [updated[targetIndex], updated[index]];
     setTitles(updated);
   };
 
@@ -89,7 +79,6 @@ export default function BreakingNewsAdminPage() {
     setMessage(null);
     try {
       const cleanTitles = titles.map((t) => t.trim()).filter(Boolean);
-
       const res = await fetch('/api/breaking-news', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,20 +87,15 @@ export default function BreakingNewsAdminPage() {
           titles: cleanTitles,
         }),
       });
-
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: 'success', text: data.message || 'Saved successfully.' });
-        if (cleanTitles.length > 0) {
-          setTitles(cleanTitles);
-        } else {
-          setTitles(['']);
-        }
+        setMessage({ type: 'success', text: data.message || 'ব্রেকিং নিউজ সেভ হয়েছে!' });
+        setTitles(cleanTitles.length > 0 ? cleanTitles : ['']);
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to save settings' });
+        setMessage({ type: 'error', text: data.error || 'সেভ করতে সমস্যা হয়েছে।' });
       }
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Network error occurred during save' });
+    } catch {
+      setMessage({ type: 'error', text: 'নেটওয়ার্ক সমস্যা হয়েছে।' });
     } finally {
       setSaving(false);
     }
@@ -119,10 +103,10 @@ export default function BreakingNewsAdminPage() {
 
   if (loading) {
     return (
-      <div className="p-12 flex items-center justify-center min-h-[450px]">
-        <div className="flex flex-col items-center gap-3 text-slate-600 font-medium">
-          <div className="w-8 h-8 border-3 border-red-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-sm">Loading ticker settings...</span>
+      <div className="py-20 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-2.5 text-slate-500">
+          <div className="w-7 h-7 border-2 border-slate-300 border-t-[#031662] rounded-full animate-spin" />
+          <span className="text-[13px]">ব্রেকিং নিউজ সেটিংস লোড হচ্ছে...</span>
         </div>
       </div>
     );
@@ -131,282 +115,244 @@ export default function BreakingNewsAdminPage() {
   const activeTitles = titles.filter((t) => t.trim().length > 0);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-7 font-sans">
-      {/* 1. Header Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-slate-800 to-red-950 p-6 sm:p-8 rounded-3xl shadow-lg border border-slate-800 text-white">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-red-600/20 via-transparent to-transparent pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/30 border border-red-500/40 text-red-300 text-xs font-semibold uppercase tracking-wider">
-              <Radio className="w-3.5 h-3.5 animate-pulse text-red-400" />
-              <span>Live Ticker Manager</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Breaking News Ticker
-            </h1>
-            <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
-              Create independent custom headlines or urgent notices that scroll in the red Breaking News ticker bar at the top of the portal.
-            </p>
-          </div>
-
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold px-6 py-3 rounded-2xl transition-all shadow-lg hover:shadow-red-900/40 active:scale-98 disabled:opacity-50 text-sm shrink-0"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
-          </button>
+    <div className="max-w-4xl mx-auto space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
+            ব্রেকিং নিউজ টিকার
+          </h1>
+          <p className="text-[13px] text-slate-500 mt-0.5">
+            হোমপেজের উপরের “সর্বশেষ” স্ক্রলিং বারে কাস্টম ব্রেকিং শিরোনাম চালু বা বন্ধ করুন।
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold px-5 py-2.5 rounded-lg transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+        >
+          <Save size={15} />
+          <span>{saving ? 'সেভ হচ্ছে...' : 'পরিবর্তন সেভ করুন'}</span>
+        </button>
       </div>
 
-      {/* Alert Messages */}
+      {/* Feedback Toast */}
       {message && (
         <div
-          className={`p-4 rounded-2xl flex items-center justify-between gap-3 border text-sm font-semibold shadow-xs ${
+          className={`px-4 py-3 rounded-xl border text-[13px] font-medium flex items-center justify-between gap-3 ${
             message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-              : 'bg-rose-50 text-rose-900 border-rose-200'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200'
           }`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {message.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+              <CheckCircle2 size={16} className="shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
+              <AlertCircle size={16} className="shrink-0" />
             )}
             <span>{message.text}</span>
           </div>
           <button
+            type="button"
             onClick={() => setMessage(null)}
-            className="text-xs text-slate-400 hover:text-slate-700 font-bold px-2 py-1"
+            className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
           >
-            ✕
+            <X size={15} />
           </button>
         </div>
       )}
 
-      {/* 2. Mode Selector Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Mode 1: Custom Text Mode */}
-        <div
+      {/* Mode Selection */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <button
+          type="button"
           onClick={() => setIsActive(true)}
-          className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
+          className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
             isActive
-              ? 'bg-red-50/60 border-red-600 shadow-md ring-1 ring-red-600/20'
-              : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+              ? 'bg-white border-[#0693FF] ring-1 ring-[#0693FF]/30'
+              : 'bg-white border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
               <div
-                className={`p-2.5 rounded-xl ${
-                  isActive ? 'bg-red-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600'
+                className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
+                  isActive
+                    ? 'bg-[#031662] text-white border-[#031662]'
+                    : 'bg-slate-50 text-slate-500 border-slate-200'
                 }`}
               >
-                <Sparkles className="w-5 h-5" />
+                <Radio size={17} />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-base">Custom Text Mode</h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">Show custom ticker text</p>
+                <div className="text-[14px] font-bold text-slate-900">কাস্টম ব্রেকিং চালু</div>
+                <div className="text-[12px] text-slate-500">নিচের লেখাগুলো স্ক্রল হবে</div>
               </div>
             </div>
-            <input
-              type="radio"
-              checked={isActive}
-              onChange={() => setIsActive(true)}
-              className="w-4 h-4 text-red-600 focus:ring-red-600 accent-red-600 cursor-pointer mt-1"
-            />
+            <span
+              className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                isActive ? 'border-[#0693FF]' : 'border-slate-300'
+              }`}
+            >
+              {isActive && <span className="w-2 h-2 rounded-full bg-[#0693FF]" />}
+            </span>
           </div>
+        </button>
 
-          <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-slate-200/60">
-            Displays your custom text entries in the top red breaking news ticker bar.
-          </p>
-        </div>
-
-        {/* Mode 2: Auto News Mode */}
-        <div
+        <button
+          type="button"
           onClick={() => setIsActive(false)}
-          className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
+          className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
             !isActive
-              ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-              : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+              ? 'bg-white border-[#031662] ring-1 ring-[#031662]/25'
+              : 'bg-white border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
               <div
-                className={`p-2.5 rounded-xl ${
-                  !isActive ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-600'
+                className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
+                  !isActive
+                    ? 'bg-[#031662] text-white border-[#031662]'
+                    : 'bg-slate-50 text-slate-500 border-slate-200'
                 }`}
               >
-                <Newspaper className="w-5 h-5" />
+                <Newspaper size={17} />
               </div>
               <div>
-                <h3
-                  className={`font-bold text-base ${!isActive ? 'text-white' : 'text-slate-900'}`}
-                >
-                  Auto News Mode (Default)
-                </h3>
-                <p
-                  className={`text-xs font-medium mt-0.5 ${
-                    !isActive ? 'text-slate-300' : 'text-slate-500'
-                  }`}
-                >
-                  Automatically scroll published articles
-                </p>
+                <div className="text-[14px] font-bold text-slate-900">শুধু মার্ক করা ব্রেকিং পোস্ট</div>
+                <div className="text-[12px] text-slate-500">কাস্টম টিকার বন্ধ থাকবে</div>
               </div>
             </div>
-            <input
-              type="radio"
-              checked={!isActive}
-              onChange={() => setIsActive(false)}
-              className="w-4 h-4 text-red-600 focus:ring-red-600 accent-red-600 cursor-pointer mt-1"
-            />
+            <span
+              className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                !isActive ? 'border-[#031662]' : 'border-slate-300'
+              }`}
+            >
+              {!isActive && <span className="w-2 h-2 rounded-full bg-[#031662]" />}
+            </span>
           </div>
-
-          <p
-            className={`text-xs leading-relaxed p-3 rounded-xl border ${
-              !isActive
-                ? 'bg-slate-800/80 border-slate-700 text-slate-300'
-                : 'bg-slate-50 border-slate-200/60 text-slate-600'
-            }`}
-          >
-            Latest published breaking news articles will be automatically displayed as ticker headlines.
-          </p>
-        </div>
+        </button>
       </div>
 
-      {/* 3. Live Marquee Preview */}
+      {/* Authentic NEWSphere Live Preview */}
       {isActive && (
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-              <Eye className="w-4 h-4 text-red-600" />
-              <span>Live Preview</span>
-            </span>
-            <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-              {activeTitles.length} Active Lines
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between text-[12px]">
+            <span className="font-semibold text-slate-600">লাইভ প্রিভিউ</span>
+            <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md tabular-nums">
+              {activeTitles.length}টি সক্রিয় শিরোনাম
             </span>
           </div>
-
-          <div className="w-full bg-slate-900 p-2 rounded-xl overflow-hidden shadow-inner">
-            <div className="flex items-center overflow-hidden rounded-md bg-[#cc2b2b]">
-              <div className="bg-black text-white px-4 py-1 text-sm font-bold shrink-0">
-                LATEST
-              </div>
-              <div className="overflow-hidden whitespace-nowrap py-1.5 px-3 flex items-center gap-6 text-white text-sm font-medium w-full">
-                {activeTitles.length > 0 ? (
-                  activeTitles.map((t, idx) => (
-                    <span key={idx} className="flex items-center gap-3">
-                      <span>{t}</span>
-                      <span className="text-yellow-300 text-xs">◆</span>
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-white/70 italic text-xs">
-                    (No custom headlines entered)
+          <div className="flex items-stretch overflow-hidden border border-[#93caff]">
+            <div className="bg-[#031662] text-white px-3.5 py-1.5 text-[14px] font-semibold shrink-0 flex items-center">
+              সর্বশেষ
+            </div>
+            <div className="bg-[#c2e2ff] text-black flex-1 overflow-x-auto whitespace-nowrap px-3 py-1.5 flex items-center gap-4 text-[14px]">
+              {activeTitles.length > 0 ? (
+                activeTitles.map((t, idx) => (
+                  <span key={idx} className="inline-flex items-center gap-3">
+                    {idx > 0 && <span className="text-[#031662] text-[10px]">◆</span>}
+                    <span>{t}</span>
                   </span>
-                )}
-              </div>
+                ))
+              ) : (
+                <span className="text-slate-600 text-[13px]">কোনো শিরোনাম লেখা হয়নি</span>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* 4. Headline Text Inputs */}
-      <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      {/* Custom Headline Inputs */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-extrabold text-slate-900 text-lg flex items-center gap-2.5">
-              <Type className="w-5 h-5 text-red-600" />
-              <span>Custom Headline Entries</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Enter headlines sequentially. These will continuously loop in the ticker.
-            </p>
+            <h2 className="text-[15px] font-bold text-slate-900">কাস্টম ব্রেকিং শিরোনাম</h2>
+            <p className="text-[12px] text-slate-500">যে শিরোনামগুলো লিখবেন ঠিক সেগুলোই টিকারে চলবে।</p>
           </div>
-
           <button
             type="button"
             onClick={handleAddTitle}
-            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-4 py-2 rounded-xl transition shrink-0"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#031662] bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Headline</span>
+            <Plus size={14} />
+            <span>নতুন লাইন যোগ করুন</span>
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div className="p-4 sm:p-5 space-y-2.5">
           {titles.map((title, index) => (
             <div
               key={index}
-              className="flex items-center gap-2 p-2 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:border-slate-300 hover:bg-white transition shadow-2xs group"
+              className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200"
             >
-              <div className="flex flex-col gap-0.5 px-1">
+              <div className="flex flex-col gap-0.5 shrink-0">
                 <button
                   type="button"
                   disabled={index === 0}
                   onClick={() => moveTitle(index, 'up')}
-                  className="text-slate-400 hover:text-slate-800 disabled:opacity-20 transition"
-                  title="Move Up"
+                  className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-25 cursor-pointer"
+                  title="উপরে নিন"
                 >
-                  <ArrowUp className="w-3.5 h-3.5" />
+                  <ArrowUp size={13} />
                 </button>
                 <button
                   type="button"
                   disabled={index === titles.length - 1}
                   onClick={() => moveTitle(index, 'down')}
-                  className="text-slate-400 hover:text-slate-800 disabled:opacity-20 transition"
-                  title="Move Down"
+                  className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-25 cursor-pointer"
+                  title="নিচে নিন"
                 >
-                  <ArrowDown className="w-3.5 h-3.5" />
+                  <ArrowDown size={13} />
                 </button>
               </div>
 
-              <span className="text-xs font-bold text-slate-400 w-6 text-center shrink-0">
-                #{index + 1}
+              <span className="text-[12px] font-semibold text-slate-400 w-5 text-center tabular-nums shrink-0">
+                {index + 1}
               </span>
 
               <input
                 type="text"
                 value={title}
                 onChange={(e) => handleTitleChange(index, e.target.value)}
-                placeholder="Enter headline text..."
-                className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition font-medium"
+                placeholder="ব্রেকিং নিউজের শিরোনাম লিখুন..."
+                className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0693FF]"
               />
 
               <button
                 type="button"
                 onClick={() => handleRemoveTitle(index)}
-                title="Delete"
-                className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition shrink-0"
+                title="মুছুন"
+                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 size={15} />
               </button>
             </div>
           ))}
         </div>
 
-        {/* Footer Actions */}
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handleAddTitle}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-5 py-2.5 rounded-xl transition"
+            className="inline-flex items-center justify-center gap-1.5 text-[13px] font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-lg transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-red-600" />
-            <span>Add Another Line</span>
+            <Plus size={14} />
+            <span>আরও একটি লাইন</span>
           </button>
 
           <button
+            type="button"
             onClick={handleSave}
             disabled={saving}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold px-8 py-2.5 rounded-xl transition shadow-md hover:shadow-red-900/30 disabled:opacity-50 text-sm"
+            className="inline-flex items-center justify-center gap-2 bg-[#031662] hover:bg-[#0693FF] text-white text-[13px] font-semibold px-6 py-2 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+            <Save size={15} />
+            <span>{saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}</span>
           </button>
         </div>
       </div>

@@ -1,18 +1,17 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { useEffect, useState } from 'react';
-import { 
-  MessageSquare, 
-  Check, 
-  Trash2, 
-  X, 
-  AlertCircle, 
+import { useEffect, useState, useCallback } from 'react';
+import {
+  MessageSquare,
+  Check,
+  Trash2,
+  X,
+  AlertCircle,
   CheckCircle2,
   ExternalLink,
   MessageCircle,
-  User as UserIcon,
-  Clock
+  Clock,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -36,8 +35,12 @@ export default function CommentsModerationPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState<'pending' | 'approved'>('pending');
+  const [deleteTarget, setDeleteTarget] = useState<Comment | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const fetchComments = async () => {
+  const userRole = (session?.user as { role?: string } | undefined)?.role || '';
+
+  const fetchComments = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -48,39 +51,36 @@ export default function CommentsModerationPage() {
       }
       const data = await res.json();
       setComments(data);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const userRole = (session?.user as any)?.role;
+  }, [activeTab]);
 
   useEffect(() => {
     if (session && ['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(userRole)) {
       fetchComments();
     }
-  }, [session, userRole, activeTab]);
+  }, [session, userRole, fetchComments]);
 
   if (status === 'loading') {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-600"></div>
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="animate-spin rounded-full h-7 w-7 border-2 border-slate-200 border-t-[#031662]" />
       </div>
     );
   }
 
-  // Security Check
   if (!session || !['SUPER_ADMIN', 'ADMIN', 'EDITOR'].includes(userRole)) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-3xl p-8 text-center max-w-2xl mx-auto my-12 shadow-xs font-sans">
-        <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
-          <MessageSquare size={32} />
+      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-lg mx-auto my-12">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-100">
+          <MessageSquare size={22} />
         </div>
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Unauthorized Access!</h2>
-        <p className="text-slate-600 text-xs sm:text-sm mb-4">
-          This page is reserved for administrators and editors.
+        <h2 className="text-[16px] font-bold text-slate-900">Unauthorized Access</h2>
+        <p className="text-[13px] text-slate-500 mt-1">
+          This section is restricted to Administrators and Editors.
         </p>
       </div>
     );
@@ -101,22 +101,20 @@ export default function CommentsModerationPage() {
         throw new Error(data.error || 'Failed to update comment status.');
       }
 
-      setSuccess(approve ? 'Comment approved successfully.' : 'Comment approval revoked.');
+      setSuccess(approve ? 'Comment approved and published.' : 'Comment moved back to pending.');
       fetchComments();
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
     }
   };
 
-  const handleDelete = async (commentId: string) => {
-    if (!confirm('Are you sure you want to permanently delete this comment?')) {
-      return;
-    }
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     setError('');
     setSuccess('');
     try {
-      const res = await fetch(`/api/comments/${commentId}`, {
+      const res = await fetch(`/api/comments/${deleteTarget.id}`, {
         method: 'DELETE',
       });
 
@@ -125,155 +123,222 @@ export default function CommentsModerationPage() {
         throw new Error(data.error || 'Failed to delete comment.');
       }
 
-      setSuccess('Comment deleted successfully.');
+      setSuccess('Comment deleted permanently.');
+      setDeleteTarget(null);
       fetchComments();
-    } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10 font-sans">
-      {/* Header section */}
-      <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-red-600 mb-1">
-            <MessageSquare size={16} />
-            <span>Comments & Feedback Moderation</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <span>Comments</span>
-            <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200">
-              {comments.length} Total
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[20px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
+              Comments Moderation
+            </h1>
+            <span className="text-[12px] font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">
+              {comments.length} {activeTab === 'pending' ? 'Pending' : 'Approved'}
             </span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Moderate, approve, or remove reader comments across published articles.
+          </div>
+          <p className="text-[13px] text-slate-500 mt-0.5">
+            Review, approve, or remove reader comments submitted on news articles.
           </p>
+        </div>
+
+        {/* Segmented Tabs */}
+        <div className="inline-flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('pending')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-[12.5px] font-semibold transition ${
+              activeTab === 'pending'
+                ? 'bg-[#031662] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Clock size={14} />
+            <span>Pending</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('approved')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-[12.5px] font-semibold transition ${
+              activeTab === 'approved'
+                ? 'bg-[#031662] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <CheckCircle2 size={14} />
+            <span>Approved</span>
+          </button>
         </div>
       </div>
 
-      {/* Tabs list */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2">
-        <button
-          onClick={() => setActiveTab('pending')}
-          className={`px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 ${
-            activeTab === 'pending'
-              ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Clock size={15} />
-          <span>Pending Comments</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('approved')}
-          className={`px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 ${
-            activeTab === 'approved'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <CheckCircle2 size={15} />
-          <span>Approved Comments</span>
-        </button>
-      </div>
-
-      {/* Alert boxes */}
+      {/* Feedback Alerts */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-          <AlertCircle size={18} />
-          <span>{error}</span>
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-[13px] font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} className="shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setError('')} className="text-rose-600 p-0.5">
+            <X size={15} />
+          </button>
         </div>
       )}
       {success && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 size={18} />
-          <span>{success}</span>
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-[13px] font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setSuccess('')} className="text-emerald-600 p-0.5">
+            <X size={15} />
+          </button>
         </div>
       )}
 
-      {/* Comments List Grid */}
+      {/* Comments List */}
       {loading ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-12 text-center text-slate-400 font-bold">
-          <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-red-600 mx-auto mb-2"></div>
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-[13px]">
+          <div className="animate-spin rounded-full h-6 w-6 border-2 border-slate-200 border-t-[#031662] mx-auto mb-2.5" />
           Loading comments...
         </div>
       ) : comments.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-12 text-center text-slate-400 select-none font-medium">
-          <MessageCircle size={40} className="mx-auto text-slate-300 mb-3" />
-          <span>No comments found.</span>
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
+          <MessageCircle size={32} className="mx-auto text-slate-300 mb-2.5" />
+          <p className="text-[13px] font-medium text-slate-500">
+            No {activeTab} comments right now.
+          </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {comments.map((comment) => (
-            <div key={comment.id} className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 hover:shadow-md transition duration-200 space-y-3 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="space-y-2.5 max-w-3xl flex-grow">
-                {/* Meta details */}
+            <div
+              key={comment.id}
+              className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            >
+              <div className="space-y-2.5 min-w-0 flex-1">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-slate-200 to-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-black text-sm shrink-0">
-                    {comment.name.charAt(0)}
+                  <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-semibold text-[13px] shrink-0">
+                    {comment.name.charAt(0).toUpperCase()}
                   </div>
-                  <div>
-                    <span className="font-extrabold text-slate-900 text-sm block">{comment.name}</span>
-                    <span className="text-[10px] text-slate-400 font-semibold block">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 text-[14px] truncate">
+                      {comment.name}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
                       {new Date(comment.createdAt).toLocaleDateString('en-US', {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
                         hour: '2-digit',
-                        minute: '2-digit'
+                        minute: '2-digit',
                       })}
-                    </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Comment Content */}
-                <p className="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed pl-1 font-medium bg-slate-50/60 p-3 rounded-2xl border border-slate-100">
-                  "{comment.comment}"
+                <p className="text-[13.5px] text-slate-800 whitespace-pre-line leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100">
+                  &ldquo;{comment.comment}&rdquo;
                 </p>
 
-                {/* Article link */}
                 {comment.news && (
-                  <div className="pt-1 flex items-center gap-1.5 text-xs text-blue-600 hover:underline font-bold">
-                    <span className="text-slate-400 font-semibold">Article:</span>
-                    <Link href={`/${comment.news.slug}`} target="_blank" className="inline-flex items-center gap-1">
-                      <span>{comment.news.title}</span>
-                      <ExternalLink size={12} />
+                  <div className="flex items-center gap-1.5 text-[12px] min-w-0">
+                    <span className="text-slate-400 shrink-0">Article:</span>
+                    <Link
+                      href={`/${comment.news.slug}`}
+                      target="_blank"
+                      className="text-[#031662] hover:text-[#0693FF] hover:underline font-medium inline-flex items-center gap-1 truncate"
+                    >
+                      <span className="truncate">{comment.news.title}</span>
+                      <ExternalLink size={12} className="shrink-0" />
                     </Link>
                   </div>
                 )}
               </div>
 
-              {/* Action buttons */}
-              <div className="flex items-center justify-end gap-2 md:self-center shrink-0 text-xs font-extrabold">
+              {/* Actions */}
+              <div className="flex items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
                 {activeTab === 'pending' ? (
                   <button
+                    type="button"
                     onClick={() => handleApproveToggle(comment.id, true)}
-                    className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 rounded-2xl shadow-xs transition"
+                    className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition"
                   >
-                    <Check size={15} />
+                    <Check size={14} />
                     <span>Approve</span>
                   </button>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => handleApproveToggle(comment.id, false)}
-                    className="flex items-center gap-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 px-4 py-2.5 rounded-2xl transition"
+                    className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition"
                   >
-                    <X size={15} />
+                    <X size={14} />
                     <span>Unapprove</span>
                   </button>
                 )}
                 <button
-                  onClick={() => handleDelete(comment.id)}
-                  className="flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 px-3.5 py-2.5 rounded-2xl transition"
+                  type="button"
+                  onClick={() => setDeleteTarget(comment)}
+                  className="inline-flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[12.5px] font-semibold px-3 py-2 rounded-lg transition"
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={14} />
                   <span>Delete</span>
                 </button>
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[15px] font-bold text-slate-900">Delete Comment</h3>
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Permanently delete this comment by{' '}
+                  <span className="font-semibold text-slate-800">{deleteTarget.name}</span>?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="px-3.5 py-2 text-[13px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition disabled:opacity-50"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
