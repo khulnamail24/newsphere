@@ -298,13 +298,13 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
             {/* Subcategories bar if available */}
             {cat.subCategories && cat.subCategories.length > 0 && (
-              <div className="flex flex-wrap gap-2 pb-4 border-b border-gray-200 -mt-2 mb-4">
-                <span className="text-xs text-gray-500 font-bold self-center mr-1">উপ-বিভাগ:</span>
+              <div className="flex flex-wrap items-center gap-2 md:gap-2.5 pb-4 border-b border-gray-200 -mt-2 mb-4">
+                <span className="text-[14px] md:text-[17px] text-gray-600 font-bold self-center mr-1">উপ-বিভাগ:</span>
                 {cat.subCategories.map((sub) => (
                   <Link
                     key={sub.id}
                     href={`/${cat.slug}/${sub.slug}`}
-                    className="text-xs font-semibold bg-gray-100 border border-gray-200 text-gray-800 hover:bg-[#e60023] hover:text-white px-3 py-1 rounded transition"
+                    className="text-[14px] md:text-[17px] font-semibold bg-gray-100 border border-gray-200 text-gray-800 hover:bg-[#0693FF] hover:border-[#0693FF] hover:text-white px-3 md:px-3.5 py-1 md:py-1.5 rounded transition leading-snug"
                   >
                     {sub.name}
                   </Link>
