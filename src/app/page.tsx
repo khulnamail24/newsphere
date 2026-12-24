@@ -106,7 +106,7 @@ export default async function HomePage() {
           title: { $ne: 'Auto Draft' },
         },
         sort: { publishedAt: -1 },
-        limit: 150,
+        limit: 250,
       })
     ),
     queryWithRetry(() =>
@@ -182,9 +182,7 @@ export default async function HomePage() {
   });
 
   const allHydratedNews = rawNewsList.map(hydrateNews);
-  const newsWithImages = allHydratedNews.filter(
-    (n: any) => typeof n.featuredImage === 'string' && n.featuredImage.trim().length > 0
-  );
+  const newsWithImages = allHydratedNews;
 
   // Extract SpecialTopic configs from single fetched array
   const topNewsConfig = allSpecialTopics.find((t: any) => t.id === 'top_news_hero_order') || null;
@@ -272,7 +270,7 @@ export default async function HomePage() {
     }
   }
 
-  const initialCategoryResults = categorySlugs.map((slug) => {
+  const categoryMeta = categorySlugs.map((slug) => {
     const aliases = new Set(slugAliases[slug] || [slug]);
     const matchingCatIds = new Set<string>();
     for (const c of allDbCategories) {
@@ -286,22 +284,23 @@ export default async function HomePage() {
         matchingCatIds.add(c.id);
       }
     }
+    return { slug, aliases, matchingCatIds };
+  });
 
-    const matching = newsWithImages.filter(
-      (item: any) =>
-        matchingCatIds.has(item.categoryId) ||
-        (item.subCategoryId && matchingCatIds.has(item.subCategoryId)) ||
-        (item.category?.slug && aliases.has(item.category.slug)) ||
-        (item.subCategory?.slug && aliases.has(item.subCategory.slug)) ||
-        (item.category?.name && aliases.has(item.category.name)) ||
-        (item.subCategory?.name && aliases.has(item.subCategory.name))
-    );
+  const resolveSavedCatIds = (slug: string, aliases: Set<string>): string[] => {
+    const direct = catOrderBySlug.get(slug);
+    if (direct && direct.length > 0) return direct;
+    for (const alias of Array.from(aliases)) {
+      const alt = catOrderBySlug.get(alias);
+      if (alt && alt.length > 0) return alt;
+    }
+    return [];
+  };
 
-    const savedCatIds = catOrderBySlug.get(slug) || [];
+  const orderCategoryMatches = (matching: any[], savedCatIds: string[]) => {
     if (savedCatIds.length === 0) {
       return matching.slice(0, 5);
     }
-
     const ordered: any[] = [];
     for (const id of savedCatIds) {
       const found = matching.find((m: any) => m.id === id);
@@ -316,7 +315,63 @@ export default async function HomePage() {
       }
     }
     return ordered.slice(0, 5);
-  });
+  };
+
+  const categoryMatchesRaw = categoryMeta.map(({ aliases, matchingCatIds }) =>
+    newsWithImages.filter(
+      (item: any) =>
+        matchingCatIds.has(item.categoryId) ||
+        (item.subCategoryId && matchingCatIds.has(item.subCategoryId)) ||
+        (item.category?.slug && aliases.has(item.category.slug)) ||
+        (item.subCategory?.slug && aliases.has(item.subCategory.slug)) ||
+        (item.category?.name && aliases.has(item.category.name)) ||
+        (item.subCategory?.name && aliases.has(item.subCategory.name))
+    )
+  );
+
+  // If any homepage section has fewer than 5 items in the latest-250 window,
+  // run a targeted per-category fallback query so quieter sections never starve.
+  const sparseIndices = categoryMeta
+    .map((meta, idx) => ({ idx, meta, count: categoryMatchesRaw[idx].length }))
+    .filter(({ meta, count }) => count < 5 && meta.matchingCatIds.size > 0);
+
+  if (sparseIndices.length > 0) {
+    const fallbackResults = await Promise.allSettled(
+      sparseIndices.map(({ meta }) => {
+        const ids = Array.from(meta.matchingCatIds);
+        return findNewsLight({
+          match: {
+            status: 'PUBLISHED',
+            title: { $ne: 'Auto Draft' },
+            $or: [{ categoryId: { $in: ids } }, { subCategoryId: { $in: ids } }],
+          },
+          sort: { publishedAt: -1 },
+          limit: 10,
+        });
+      })
+    );
+
+    fallbackResults.forEach((res, i) => {
+      if (res.status !== 'fulfilled') return;
+      const targetIdx = sparseIndices[i].idx;
+      const existingIds = new Set(categoryMatchesRaw[targetIdx].map((x: any) => x.id));
+      for (const doc of res.value.map(hydrateNews)) {
+        if (!existingIds.has(doc.id)) {
+          categoryMatchesRaw[targetIdx].push(doc);
+          existingIds.add(doc.id);
+        }
+      }
+      categoryMatchesRaw[targetIdx].sort(
+        (a: any, b: any) =>
+          new Date(b.publishedAt || b.createdAt).getTime() -
+          new Date(a.publishedAt || a.createdAt).getTime()
+      );
+    });
+  }
+
+  const initialCategoryResults = categoryMeta.map(({ slug, aliases }, idx) =>
+    orderCategoryMatches(categoryMatchesRaw[idx], resolveSavedCatIds(slug, aliases))
+  );
 
   // 1. Determine Top News for Homepage (Position 1 = Lead News, Positions 2..10 = Grid News)
   // Strictly show ONLY the news selected as Top News in Admin Reorder when any are selected.

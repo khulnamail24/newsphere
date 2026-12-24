@@ -121,13 +121,34 @@ export async function findNewsLight(options: {
     },
   });
 
+  const maxDocs = options.limit || 5000;
+  const batchSize = Math.max(options.limit || 200, 1000);
+
   const raw: any = await prisma.$runCommandRaw({
     aggregate: 'News',
     pipeline,
-    cursor: {},
+    cursor: { batchSize },
   });
 
-  const docs: any[] = raw?.cursor?.firstBatch || [];
+  const docs: any[] = [...(raw?.cursor?.firstBatch || [])];
+  let cursorId: any = raw?.cursor?.id;
+
+  // Safely drain any remaining batches so MongoDB never silently truncates at 101 docs
+  while (cursorId && String(cursorId) !== '0' && docs.length < maxDocs) {
+    try {
+      const nextRaw: any = await prisma.$runCommandRaw({
+        getMore: cursorId,
+        collection: 'News',
+        batchSize,
+      });
+      const nextBatch: any[] = nextRaw?.cursor?.nextBatch || [];
+      if (nextBatch.length === 0) break;
+      docs.push(...nextBatch);
+      cursorId = nextRaw?.cursor?.id;
+    } catch {
+      break;
+    }
+  }
   return docs.map((d) => {
     const id = String(d._id);
     const createdAt = parseMongoDate(d.createdAt) || new Date();

@@ -89,6 +89,15 @@ export default function SidebarWidgets({
   const bottomAds = sidebarAds.filter(a => a.position === 'sidebar_widget_bottom' || a.position === 'sidebar_banner');
   return (
     <div className="space-y-5">
+      {/* Christmas Greeting Banner (Desktop & Mobile, No Link) */}
+      <div className="w-full overflow-hidden border border-slate-200/90 bg-white">
+        <img
+          src="/images/christmas_greeting_2026.jpg"
+          alt="শুভ বড়দিন - NEWSphere"
+          className="w-full h-auto block"
+        />
+      </div>
+
       {/* 1. TABS WIDGET (সর্বশেষ | সর্বাধিক পঠিত) */}
       <TabsWidget latest={latestNews} popular={popularNews} />
 
