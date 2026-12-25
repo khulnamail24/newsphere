@@ -465,10 +465,22 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
 
               <div className="space-y-3">
                 
-                {/* Title */}
-                <h1 itemProp="headline" className="text-[22px] sm:text-[28px] lg:text-[32px] font-bold text-[#000000] leading-[1.3] tracking-normal mb-3 break-words">
-                  {news.title}
-                </h1>
+                <div className="space-y-1.5 mb-3">
+                  {/* Secondary Title (Shoulder / Kicker Headline) */}
+                  {news.subtitle && news.subtitle.trim() && (
+                    <p
+                      className="text-[16px] sm:text-[18px] lg:text-[20px] font-semibold text-[#000000] leading-[1.35] break-words"
+                      style={{ fontFamily: 'Bangla, sans-serif', margin: 0 }}
+                    >
+                      {news.subtitle.trim()}
+                    </p>
+                  )}
+
+                  {/* Title */}
+                  <h1 itemProp="headline" className="text-[22px] sm:text-[28px] lg:text-[32px] font-bold text-[#000000] leading-[1.3] tracking-normal break-words">
+                    {news.title}
+                  </h1>
+                </div>
 
                 {/* News Header Metadata Box matching uploaded image */}
                 <div className="w-full border-t border-b border-[#ddd] py-2.5 my-3 space-y-2">
