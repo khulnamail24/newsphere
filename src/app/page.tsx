@@ -258,15 +258,19 @@ export default async function HomePage() {
     .map((id: string) => allNewsById.get(id))
     .filter(Boolean);
 
-  // Build map from category slug -> saved manual order newsIds
-  const catOrderBySlug = new Map<string, string[]>();
+  // Build map from category slug -> saved manual order newsIds + updatedAt timestamp
+  const catOrderBySlug = new Map<string, { ids: string[]; updatedAtMs: number }>();
   const catIdToSlug = new Map<string, string>(allDbCategories.map((c: any) => [c.id, c.slug]));
   for (const cfg of categoryOrderConfigs) {
     const catId = String(cfg.id).replace(/^cat_order_/, '');
     const slug = catIdToSlug.get(catId);
     const ids = parseNewsIds(cfg.newsIds);
+    const updatedAtMs = cfg.updatedAt ? new Date(cfg.updatedAt).getTime() : 0;
     if (slug && ids.length > 0) {
-      catOrderBySlug.set(slug, ids);
+      const existing = catOrderBySlug.get(slug);
+      if (!existing || updatedAtMs >= existing.updatedAtMs) {
+        catOrderBySlug.set(slug, { ids, updatedAtMs });
+      }
     }
   }
 
@@ -287,27 +291,56 @@ export default async function HomePage() {
     return { slug, aliases, matchingCatIds };
   });
 
-  const resolveSavedCatIds = (slug: string, aliases: Set<string>): string[] => {
-    const direct = catOrderBySlug.get(slug);
-    if (direct && direct.length > 0) return direct;
+  const resolveSavedCatConfig = (
+    slug: string,
+    aliases: Set<string>
+  ): { ids: string[]; updatedAtMs: number } | null => {
+    let best: { ids: string[]; updatedAtMs: number } | null = catOrderBySlug.get(slug) || null;
     for (const alias of Array.from(aliases)) {
       const alt = catOrderBySlug.get(alias);
-      if (alt && alt.length > 0) return alt;
+      if (alt && (!best || alt.updatedAtMs > best.updatedAtMs)) {
+        best = alt;
+      }
     }
-    return [];
+    return best;
   };
 
-  const orderCategoryMatches = (matching: any[], savedCatIds: string[]) => {
-    if (savedCatIds.length === 0) {
+  const orderCategoryMatches = (
+    matching: any[],
+    savedCfg: { ids: string[]; updatedAtMs: number } | null
+  ) => {
+    if (!savedCfg || savedCfg.ids.length === 0) {
       return matching.slice(0, 5);
     }
+
+    const savedIdSet = new Set(savedCfg.ids);
     const ordered: any[] = [];
-    for (const id of savedCatIds) {
+
+    // 1. Place any newly published/created articles added AFTER the last manual reorder first
+    if (savedCfg.updatedAtMs > 0) {
+      for (const m of matching) {
+        if (ordered.length >= 5) break;
+        if (savedIdSet.has(m.id)) continue;
+        const ts = Math.max(
+          m.publishedAt ? new Date(m.publishedAt).getTime() : 0,
+          m.createdAt ? new Date(m.createdAt).getTime() : 0
+        );
+        if (ts > savedCfg.updatedAtMs && !ordered.some((x: any) => x.id === m.id)) {
+          ordered.push(m);
+        }
+      }
+    }
+
+    // 2. Follow with the manually ordered articles
+    for (const id of savedCfg.ids) {
+      if (ordered.length >= 5) break;
       const found = matching.find((m: any) => m.id === id);
       if (found && !ordered.some((x: any) => x.id === found.id)) {
         ordered.push(found);
       }
     }
+
+    // 3. Fill any remaining slots with latest matching articles
     for (const m of matching) {
       if (ordered.length >= 5) break;
       if (!ordered.some((x: any) => x.id === m.id)) {
@@ -370,7 +403,7 @@ export default async function HomePage() {
   }
 
   const initialCategoryResults = categoryMeta.map(({ slug, aliases }, idx) =>
-    orderCategoryMatches(categoryMatchesRaw[idx], resolveSavedCatIds(slug, aliases))
+    orderCategoryMatches(categoryMatchesRaw[idx], resolveSavedCatConfig(slug, aliases))
   );
 
   // 1. Determine Top News for Homepage (Position 1 = Lead News, Positions 2..10 = Grid News)

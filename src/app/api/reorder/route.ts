@@ -139,10 +139,28 @@ export async function GET(req: Request) {
     ]);
 
     const savedIds = parseNewsIds(catConfig?.newsIds);
+    const savedIdSet = new Set(savedIds);
+    const configUpdatedAtMs = catConfig?.updatedAt ? new Date(catConfig.updatedAt).getTime() : 0;
     const hydrated = rawCategoryNews.map(hydrateNews);
     const byId = new Map(hydrated.map((n) => [n.id, n]));
 
     const orderedNews: any[] = [];
+
+    // 1. Surface any newly published articles created after the last manual reorder first
+    if (configUpdatedAtMs > 0) {
+      for (const item of hydrated) {
+        if (savedIdSet.has(item.id)) continue;
+        const ts = Math.max(
+          item.publishedAt ? new Date(item.publishedAt).getTime() : 0,
+          item.createdAt ? new Date(item.createdAt).getTime() : 0
+        );
+        if (ts > configUpdatedAtMs && !orderedNews.some((x) => x.id === item.id)) {
+          orderedNews.push({ ...item, isPinned: false });
+        }
+      }
+    }
+
+    // 2. Follow with saved manual order
     for (const id of savedIds) {
       const item = byId.get(id);
       if (item && !orderedNews.some((x) => x.id === item.id)) {
@@ -150,6 +168,7 @@ export async function GET(req: Request) {
       }
     }
 
+    // 3. Remaining older articles
     for (const item of hydrated) {
       if (!orderedNews.some((x) => x.id === item.id)) {
         orderedNews.push({ ...item, isPinned: false });
