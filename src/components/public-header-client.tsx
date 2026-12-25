@@ -334,7 +334,7 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
               </svg>
             </a>
             <a
-              href="https://www.youtube.com"
+              href="https://youtube.com/@newspherebd24?si=uhbKEjuSqZGuSEV1"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#FF0000] hover:scale-110 transition-transform flex items-center justify-center"

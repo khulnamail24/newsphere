@@ -110,7 +110,7 @@ export default async function PublicFooter() {
                   </svg>
                 </a>
                 <a
-                  href="https://www.youtube.com"
+                  href="https://youtube.com/@newspherebd24?si=uhbKEjuSqZGuSEV1"
                   target="_blank"
                   rel="noopener noreferrer"
                   title="YouTube"

@@ -146,7 +146,7 @@ export default function SidebarWidgets({
 
       {/* 9. YOUTUBE SUBSCRIBE BANNER IN YOUTUBE RED */}
       <a
-        href="https://www.youtube.com"
+        href="https://youtube.com/@newspherebd24?si=uhbKEjuSqZGuSEV1"
         target="_blank"
         rel="noopener noreferrer"
         className="w-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#ef4444] hover:from-[#991b1b] hover:to-[#dc2626] text-white py-2 px-2.5 rounded-none shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2 border border-red-700/40 group relative overflow-hidden antialiased whitespace-nowrap"

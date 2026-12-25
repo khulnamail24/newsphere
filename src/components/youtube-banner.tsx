@@ -72,7 +72,7 @@ export default function YoutubeBanner() {
           {/* Right Block: Crisp White YouTube Subscribe CTA */}
           <div className="shrink-0 w-full sm:w-auto">
             <a
-              href="https://www.youtube.com"
+              href="https://youtube.com/@newspherebd24?si=uhbKEjuSqZGuSEV1"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap bg-white hover:bg-sky-50 text-[#031662] font-bold text-[15px] sm:text-[16px] py-2 px-5 rounded-lg shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden group/btn"
