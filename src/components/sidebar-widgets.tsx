@@ -1,6 +1,7 @@
 import TabsWidget from '@/components/tabs-widget';
 import CalendarArchiveWidget from './calendar-archive-widget';
 import PrayerWidget from './prayer-widget';
+import WeatherWidget from './weather-widget';
 import AdBanner from './ad-banner';
 import AppPromoBanner from './app-promo-banner';
 import FacebookWidget from './facebook-widget';
@@ -124,6 +125,9 @@ export default function SidebarWidgets({
         src="/images/sonamukh_smart_academy_ad.jpg"
         alt="সোনামুখ স্মার্ট একাডেমি বিজ্ঞাপন"
       />
+
+      {/* 5. LIVE WEATHER WIDGET (আজকের আবহাওয়া - All 64 BD Districts) */}
+      <WeatherWidget />
 
       {/* DYNAMIC MIDDLE SIDEBAR ADS */}
       {middleAds.map(ad => (
