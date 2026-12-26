@@ -119,6 +119,12 @@ export default function SidebarWidgets({
       {/* 4. PRAYER TIMES WIDGET (নামাজের সময়সূচি - 4th) */}
       <PrayerWidget />
 
+      {/* SIDEBAR AD BELOW PRAYER TIMES (Sonamukh Smart Academy) */}
+      <ZoomableAdImage
+        src="/images/sonamukh_smart_academy_ad.jpg"
+        alt="সোনামুখ স্মার্ট একাডেমি বিজ্ঞাপন"
+      />
+
       {/* DYNAMIC MIDDLE SIDEBAR ADS */}
       {middleAds.map(ad => (
         <RenderAdItem key={ad.id} ad={ad} />
