@@ -44,7 +44,7 @@ prisma/*.db-journal
 public/uploads/*
 scratch/
 .env
-backup/
+/backup/
 dot-next-build.zip
 newsphere-theme.zip
 newsphere.zip

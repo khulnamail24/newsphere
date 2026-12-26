@@ -27,6 +27,7 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  HardDriveDownload,
   type LucideIcon,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -190,11 +191,18 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
   if (['SUPER_ADMIN', 'ADMIN'].includes(role)) {
-    opsItems.push({
-      name: t('Team & Users', 'টিম ও ইউজার'),
-      href: '/admin/users',
-      icon: Users,
-    });
+    opsItems.push(
+      {
+        name: t('Team & Users', 'টিম ও ইউজার'),
+        href: '/admin/users',
+        icon: Users,
+      },
+      {
+        name: t('Backup & Restore', 'ব্যাকআপ ও রিস্টোর'),
+        href: '/admin/backup',
+        icon: HardDriveDownload,
+      }
+    );
   }
   if (opsItems.length > 0) {
     navGroups.push({ label: t('Management', 'ম্যানেজমেন্ট'), items: opsItems });
