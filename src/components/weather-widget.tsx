@@ -189,7 +189,7 @@ export default function WeatherWidget() {
       style={{ fontFamily: 'Bangla, sans-serif' }}
     >
       {/* Header matching নামাজের সময়সূচি & আর্কাইভ */}
-      <div className="bg-gradient-to-r from-[#031662] via-[#043096] to-[#0565d6] text-white px-3 py-1.5 flex items-center justify-center">
+      <div className="bg-gradient-to-r from-[#031662] via-[#043096] to-[#0565d6] text-white px-3 py-1 flex items-center justify-center">
         <div
           className="text-center text-white antialiased"
           style={{
@@ -205,19 +205,19 @@ export default function WeatherWidget() {
         </div>
       </div>
 
-      <div className="p-2.5 space-y-2.5 bg-white">
+      <div className="p-2 space-y-1.5 bg-white">
         {/* 64-District Selector + Refresh */}
         <div className="flex items-center gap-1.5">
           <div className="relative flex-1 min-w-0">
             <MapPin
-              size={14}
+              size={13}
               className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#0565d6] pointer-events-none"
             />
             <select
               value={districtId}
               onChange={(e) => handleSelectDistrict(e.target.value)}
               aria-label="জেলা নির্বাচন করুন"
-              className="w-full pl-7 pr-2 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md text-[15px] font-medium text-[#031662] outline-none focus:border-[#0693FF] cursor-pointer transition truncate"
+              className="w-full pl-7 pr-2 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md text-[14px] leading-tight font-medium text-[#031662] outline-none focus:border-[#0693FF] cursor-pointer transition truncate"
               style={{ fontFamily: 'Bangla, sans-serif' }}
             >
               {BD_DIVISIONS.map((div) => (
@@ -238,9 +238,9 @@ export default function WeatherWidget() {
             disabled={loading || refreshing}
             title="আবহাওয়া রিফ্রেশ করুন"
             aria-label="আবহাওয়া রিফ্রেশ করুন"
-            className="w-8 h-8 shrink-0 rounded-md border border-slate-200 bg-slate-50 hover:bg-[#031662] text-[#031662] hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-50"
+            className="w-7 h-7 shrink-0 rounded-md border border-slate-200 bg-slate-50 hover:bg-[#031662] text-[#031662] hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
           </button>
         </div>
 
@@ -253,7 +253,7 @@ export default function WeatherWidget() {
                 key={city.id}
                 type="button"
                 onClick={() => handleSelectDistrict(city.id)}
-                className={`py-0.5 px-1 rounded text-[13.5px] leading-snug border transition cursor-pointer truncate ${
+                className={`py-0.5 px-1 rounded text-[12.5px] leading-tight border transition cursor-pointer truncate ${
                   active
                     ? 'bg-[#031662] text-white border-[#031662]'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-[#031662]'
@@ -267,22 +267,22 @@ export default function WeatherWidget() {
 
         {/* Loading Skeleton */}
         {loading && !weather ? (
-          <div className="space-y-2 animate-pulse">
-            <div className="h-[106px] rounded-lg bg-slate-100" />
-            <div className="grid grid-cols-3 gap-1.5">
-              <div className="h-12 rounded-md bg-slate-100" />
-              <div className="h-12 rounded-md bg-slate-100" />
-              <div className="h-12 rounded-md bg-slate-100" />
+          <div className="space-y-1.5 animate-pulse">
+            <div className="h-[68px] rounded-lg bg-slate-100" />
+            <div className="grid grid-cols-3 gap-1">
+              <div className="h-9 rounded-md bg-slate-100" />
+              <div className="h-9 rounded-md bg-slate-100" />
+              <div className="h-9 rounded-md bg-slate-100" />
             </div>
-            <div className="h-14 rounded-md bg-slate-100" />
+            <div className="h-10 rounded-md bg-slate-100" />
           </div>
         ) : error && !weather ? (
-          <div className="rounded-lg border border-rose-100 bg-rose-50/70 p-4 text-center space-y-2">
-            <p className="text-[14px] text-rose-700">আবহাওয়ার তথ্য লোড করা যায়নি।</p>
+          <div className="rounded-lg border border-rose-100 bg-rose-50/70 p-3 text-center space-y-1.5">
+            <p className="text-[13px] text-rose-700">আবহাওয়ার তথ্য লোড করা যায়নি।</p>
             <button
               type="button"
               onClick={() => loadWeather(districtId)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#031662] text-white text-[13px] cursor-pointer hover:bg-[#0693FF] transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#031662] text-white text-[12.5px] cursor-pointer hover:bg-[#0693FF] transition"
             >
               <RefreshCw size={12} />
               <span>আবার চেষ্টা করুন</span>
@@ -292,7 +292,7 @@ export default function WeatherWidget() {
           <>
             {/* Adaptive Day / Night Hero Card */}
             <div
-              className={`rounded-lg p-3 relative overflow-hidden border transition-colors ${
+              className={`rounded-lg px-2.5 py-2 relative overflow-hidden border transition-colors ${
                 isNight
                   ? 'bg-gradient-to-br from-[#031662] via-[#0a247a] to-[#1240a8] border-[#0a247a] text-white'
                   : 'bg-gradient-to-br from-[#e6f3ff] via-[#f2f9ff] to-[#ffffff] border-[#c6e2ff] text-[#031662]'
@@ -300,7 +300,7 @@ export default function WeatherWidget() {
             >
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full blur-2xl ${
+                className={`pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full blur-2xl ${
                   isNight ? 'bg-sky-400/20' : 'bg-amber-300/35'
                 }`}
               />
@@ -308,124 +308,120 @@ export default function WeatherWidget() {
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-[40px] leading-none font-bold tracking-tight tabular-nums">
+                    <span className="text-[30px] leading-none font-bold tracking-tight tabular-nums">
                       {toBnNum(weather.current.temp)}°
                     </span>
                     <span
-                      className={`text-[15px] ${
+                      className={`text-[13px] ${
                         isNight ? 'text-sky-200' : 'text-slate-600'
                       }`}
                     >
                       সে.
                     </span>
                   </div>
-                  <div
-                    className={`text-[16px] leading-tight mt-1 font-medium ${
-                      isNight ? 'text-sky-100' : 'text-[#031662]'
-                    }`}
-                  >
-                    {condition.label}
-                  </div>
-                  <div
-                    className={`text-[12.5px] mt-0.5 truncate ${
-                      isNight ? 'text-sky-200/85' : 'text-slate-500'
-                    }`}
-                  >
-                    {weather.district.bn} · {weather.district.divisionBn}
+                  <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
+                    <span
+                      className={`text-[14px] leading-tight font-medium ${
+                        isNight ? 'text-sky-100' : 'text-[#031662]'
+                      }`}
+                    >
+                      {condition.label}
+                    </span>
+                    {weather.today.rainProb > 0 && (
+                      <span
+                        className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[11px] leading-tight ${
+                          isNight
+                            ? 'bg-white/15 text-sky-100'
+                            : 'bg-[#0693FF]/10 text-[#0068cc]'
+                        }`}
+                      >
+                        <CloudRain size={10} />
+                        <span>{toBnNum(weather.today.rainProb)}%</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end shrink-0 gap-1.5">
+                <div className="flex flex-col items-end shrink-0 gap-1">
                   <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                    className={`w-9 h-9 rounded-full flex items-center justify-center ${
                       isNight
                         ? 'bg-white/10 text-amber-200'
                         : 'bg-white/80 text-[#f59e0b] shadow-2xs ring-1 ring-amber-200/60'
                     }`}
                   >
-                    <WeatherIcon iconKey={condition.iconKey} size={28} />
+                    <WeatherIcon iconKey={condition.iconKey} size={20} />
                   </div>
 
                   <div
-                    className={`flex items-center gap-2 text-[12.5px] ${
+                    className={`flex items-center gap-1.5 text-[11.5px] leading-none ${
                       isNight ? 'text-sky-100' : 'text-slate-700'
                     }`}
                   >
                     <span className="inline-flex items-center gap-0.5">
-                      <ArrowUp size={11} className={isNight ? 'text-amber-300' : 'text-rose-500'} />
+                      <ArrowUp size={10} className={isNight ? 'text-amber-300' : 'text-rose-500'} />
                       {toBnNum(weather.today.maxTemp)}°
                     </span>
                     <span className="inline-flex items-center gap-0.5">
-                      <ArrowDown size={11} className={isNight ? 'text-sky-300' : 'text-[#0565d6]'} />
+                      <ArrowDown size={10} className={isNight ? 'text-sky-300' : 'text-[#0565d6]'} />
                       {toBnNum(weather.today.minTemp)}°
                     </span>
                   </div>
                 </div>
               </div>
-
-              {weather.today.rainProb > 0 && (
-                <div
-                  className={`relative z-10 mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] ${
-                    isNight
-                      ? 'bg-white/15 text-sky-100'
-                      : 'bg-[#0693FF]/10 text-[#0068cc]'
-                  }`}
-                >
-                  <CloudRain size={12} />
-                  <span>বৃষ্টির সম্ভাবনা {toBnNum(weather.today.rainProb)}%</span>
-                </div>
-              )}
             </div>
 
             {/* 3-Column Real-Time Metrics */}
-            <div className="grid grid-cols-3 gap-1.5">
-              <div className="bg-slate-50 border border-slate-200/80 rounded-md py-1.5 px-1 text-center">
-                <Thermometer size={14} className="mx-auto text-rose-500 mb-0.5" />
-                <div className="text-[14.5px] font-bold text-[#031662] leading-tight">
-                  {toBnNum(weather.current.feelsLike)}°
+            <div className="grid grid-cols-3 gap-1">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-md py-1 px-1 text-center">
+                <div className="flex items-center justify-center gap-1 text-[13px] font-bold text-[#031662] leading-tight">
+                  <Thermometer size={12} className="text-rose-500 shrink-0" />
+                  <span>{toBnNum(weather.current.feelsLike)}°</span>
                 </div>
-                <div className="text-[12px] text-slate-500 leading-tight">অনুভূত</div>
+                <div className="text-[11px] text-slate-500 leading-none mt-0.5">অনুভূত</div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200/80 rounded-md py-1.5 px-1 text-center">
-                <Droplets size={14} className="mx-auto text-[#0693FF] mb-0.5" />
-                <div className="text-[14.5px] font-bold text-[#031662] leading-tight">
-                  {toBnNum(weather.current.humidity)}%
+              <div className="bg-slate-50 border border-slate-200/80 rounded-md py-1 px-1 text-center">
+                <div className="flex items-center justify-center gap-1 text-[13px] font-bold text-[#031662] leading-tight">
+                  <Droplets size={12} className="text-[#0693FF] shrink-0" />
+                  <span>{toBnNum(weather.current.humidity)}%</span>
                 </div>
-                <div className="text-[12px] text-slate-500 leading-tight">আর্দ্রতা</div>
+                <div className="text-[11px] text-slate-500 leading-none mt-0.5">আর্দ্রতা</div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200/80 rounded-md py-1.5 px-1 text-center">
-                <Wind size={14} className="mx-auto text-teal-600 mb-0.5" />
-                <div className="text-[14px] font-bold text-[#031662] leading-tight">
-                  {toBnNum(weather.current.windSpeed)}{' '}
-                  <span className="text-[11px] font-normal text-slate-500">কিমি</span>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-md py-1 px-1 text-center">
+                <div className="flex items-center justify-center gap-1 text-[13px] font-bold text-[#031662] leading-tight">
+                  <Wind size={12} className="text-teal-600 shrink-0" />
+                  <span>
+                    {toBnNum(weather.current.windSpeed)}{' '}
+                    <span className="text-[10px] font-normal text-slate-500">কিমি</span>
+                  </span>
                 </div>
-                <div className="text-[12px] text-slate-500 leading-tight">বাতাস</div>
+                <div className="text-[11px] text-slate-500 leading-none mt-0.5">বাতাস</div>
               </div>
             </div>
 
             {/* 3-Day Forecast Strip */}
             {weather.forecast.length > 0 && (
-              <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-slate-100">
                 {weather.forecast.map((day, idx) => {
                   const dayCond = getWeatherConditionBn(day.weatherCode, true);
                   return (
                     <div
                       key={day.date}
-                      className="rounded-md bg-[#031662]/[0.03] border border-[#031662]/10 py-1.5 px-1 text-center"
+                      className="rounded-md bg-[#031662]/[0.03] border border-[#031662]/10 py-1 px-1 text-center"
                     >
-                      <div className="text-[12.5px] font-medium text-[#031662] leading-tight">
-                        {getDayLabelBn(day.date, idx)}
-                      </div>
-                      <div className="flex justify-center my-1">
+                      <div className="flex items-center justify-center gap-1">
+                        <span className="text-[11.5px] font-medium text-[#031662] leading-tight">
+                          {getDayLabelBn(day.date, idx)}
+                        </span>
                         <WeatherIcon
                           iconKey={dayCond.iconKey}
-                          size={17}
-                          className="text-[#0565d6]"
+                          size={13}
+                          className="text-[#0565d6] shrink-0"
                         />
                       </div>
-                      <div className="text-[12.5px] leading-tight">
+                      <div className="text-[11.5px] leading-tight mt-0.5">
                         <span className="font-bold text-[#031662]">
                           {toBnNum(day.maxTemp)}°
                         </span>
