@@ -238,7 +238,7 @@ export default function WeatherWidget() {
             disabled={loading || refreshing}
             title="আবহাওয়া রিফ্রেশ করুন"
             aria-label="আবহাওয়া রিফ্রেশ করুন"
-            className="w-7 h-7 shrink-0 rounded-md border border-slate-200 bg-slate-50 hover:bg-[#031662] text-[#031662] hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-50"
+            className="w-7 h-7 shrink-0 rounded-md border border-slate-200 bg-slate-50 hover:bg-[#3b82f6] text-[#031662] hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
           </button>
@@ -255,7 +255,7 @@ export default function WeatherWidget() {
                 onClick={() => handleSelectDistrict(city.id)}
                 className={`py-0.5 px-1 rounded text-[12.5px] leading-tight border transition cursor-pointer truncate ${
                   active
-                    ? 'bg-[#031662] text-white border-[#031662]'
+                    ? 'bg-[#3b82f6] text-white border-[#3b82f6]'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-[#031662]'
                 }`}
               >
@@ -294,14 +294,14 @@ export default function WeatherWidget() {
             <div
               className={`rounded-lg px-2.5 py-2 relative overflow-hidden border transition-colors ${
                 isNight
-                  ? 'bg-gradient-to-br from-[#031662] via-[#0a247a] to-[#1240a8] border-[#0a247a] text-white'
+                  ? 'bg-gradient-to-br from-[#3b6fd8] via-[#4f83e6] to-[#6da0f5] border-[#5b8ee8] text-white'
                   : 'bg-gradient-to-br from-[#e6f3ff] via-[#f2f9ff] to-[#ffffff] border-[#c6e2ff] text-[#031662]'
               }`}
             >
               <div
                 aria-hidden="true"
                 className={`pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full blur-2xl ${
-                  isNight ? 'bg-sky-400/20' : 'bg-amber-300/35'
+                  isNight ? 'bg-white/20' : 'bg-amber-300/35'
                 }`}
               />
 
@@ -313,7 +313,7 @@ export default function WeatherWidget() {
                     </span>
                     <span
                       className={`text-[13px] ${
-                        isNight ? 'text-sky-200' : 'text-slate-600'
+                        isNight ? 'text-blue-50' : 'text-slate-600'
                       }`}
                     >
                       সে.
@@ -322,7 +322,7 @@ export default function WeatherWidget() {
                   <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
                     <span
                       className={`text-[14px] leading-tight font-medium ${
-                        isNight ? 'text-sky-100' : 'text-[#031662]'
+                        isNight ? 'text-blue-50' : 'text-[#031662]'
                       }`}
                     >
                       {condition.label}
@@ -331,7 +331,7 @@ export default function WeatherWidget() {
                       <span
                         className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[11px] leading-tight ${
                           isNight
-                            ? 'bg-white/15 text-sky-100'
+                            ? 'bg-white/20 text-white'
                             : 'bg-[#0693FF]/10 text-[#0068cc]'
                         }`}
                       >
@@ -346,7 +346,7 @@ export default function WeatherWidget() {
                   <div
                     className={`w-9 h-9 rounded-full flex items-center justify-center ${
                       isNight
-                        ? 'bg-white/10 text-amber-200'
+                        ? 'bg-white/20 text-amber-100'
                         : 'bg-white/80 text-[#f59e0b] shadow-2xs ring-1 ring-amber-200/60'
                     }`}
                   >
@@ -355,7 +355,7 @@ export default function WeatherWidget() {
 
                   <div
                     className={`flex items-center gap-1.5 text-[11.5px] leading-none ${
-                      isNight ? 'text-sky-100' : 'text-slate-700'
+                      isNight ? 'text-blue-50' : 'text-slate-700'
                     }`}
                   >
                     <span className="inline-flex items-center gap-0.5">
