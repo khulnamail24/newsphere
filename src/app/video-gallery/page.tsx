@@ -6,28 +6,24 @@ export const revalidate = 600; // 10-min ISR
 
 const FALLBACK_VIDEOS = [
   {
-    id: 'fb-1',
-    title: 'মোংলায় কোস্ট গার্ডের অভিযানে ৯০৭ কেজি নিষিদ্ধ পলিথিন জব্দ।',
-    youtubeUrl: 'https://www.facebook.com/reel/1206229032085282/',
-    description: '/images/videos/video-1.jpg',
+    id: 'yt-1',
+    title: 'ভিটামিন এ না খাওয়ালে শিশু স্বাস্থ্য ঝুঁকির মধ্যে থাকবে : কেসিসি প্রশাসক',
+    youtubeUrl: 'https://youtu.be/XLbCAhNkYjw?si=5AaYfhRRoRMYPbUl',
   },
   {
-    id: 'fb-2',
-    title: 'খুলনার ডুমুরিয়ার গুটুদিয়ায় বাস খাদে পড়ে প্রায় ৩৫–৪০ জন আহত, নিহতের খবর নেই।',
-    youtubeUrl: 'https://www.facebook.com/reel/1368763175292822/',
-    description: '/images/videos/video-2.jpg',
+    id: 'yt-2',
+    title: 'আওয়ামী লীগের কার্যক্রম নিষিদ্ধ ও বিচারের দাবিতে খুলনায় বিএন‌পির বিক্ষোভ মিছিল',
+    youtubeUrl: 'https://youtu.be/PSpQUAnHqqQ?si=dG29veAqya9xvp40',
   },
   {
-    id: 'fb-3',
-    title: 'খুলনার টুটপাড়ায় মল্লিক ফার্মেসির মালিকের বাড়িতে গুলিবর্ষণের ঘটনা।',
-    youtubeUrl: 'https://www.facebook.com/reel/1171150632333321/',
-    description: '/images/videos/video-3.jpg',
+    id: 'yt-3',
+    title: 'যশোরে দূর্বৃত্তদের গুলিতে ডিবির এসআই বাবলা দাস নিহত',
+    youtubeUrl: 'https://youtu.be/HhE65UBOZAg?si=MtrO3iqo-5nAcFWf',
   },
   {
-    id: 'fb-4',
-    title: 'খুলনার দৌলতপুরে এসআরবি-৬ এর বিশেষ অভিযানে দুইজন গ্রেফতার ও অস্ত্র উদ্ধার।',
-    youtubeUrl: 'https://www.facebook.com/reel/1159556090231034/',
-    description: '/images/videos/video-4.jpg',
+    id: 'yt-4',
+    title: 'শত্রু-মিত্র চেনার আহ্বান কেসিসি প্রশাসকের',
+    youtubeUrl: 'https://youtu.be/auM_33Thtnc?si=bPfW13Eud_vjplZg',
   },
 ];
 
@@ -78,15 +74,15 @@ export default async function PublicVideoGallery() {
           </div>
 
           <a
-            href="https://www.facebook.com/61597165270945/"
+            href="https://youtube.com/@newspherebd24?si=uhbKEjuSqZGuSEV1"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 whitespace-nowrap bg-[#1877F2] hover:bg-[#1465d8] text-white font-bold text-sm sm:text-base px-4 py-2 rounded-lg transition shadow-sm antialiased"
+            className="inline-flex items-center gap-2 whitespace-nowrap bg-[#FF0000] hover:bg-[#cc0000] text-white font-bold text-sm sm:text-base px-4 py-2 rounded-lg transition shadow-sm antialiased"
           >
             <svg className="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
             </svg>
-            <span className="font-bold text-sm sm:text-base tracking-normal">ফেসবুক পেজ ফলো করুন</span>
+            <span className="font-bold text-sm sm:text-base tracking-normal">ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</span>
           </a>
         </div>
 
