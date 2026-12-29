@@ -3,6 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { findNewsLight, toNewsImageUrl } from '@/lib/news-image';
 import { isTopNewsCategoryMeta, hasTopNewsTag, syncPostWithTopNews } from '@/lib/top-news-sync';
+import { isFeatureCategoryMeta, hasFeatureTag, syncPostWithFeatureSection } from '@/lib/feature-section-sync';
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
@@ -322,6 +323,15 @@ export async function POST(req: Request) {
 
         if (isTopSelected) {
           await syncPostWithTopNews(news.id, 'add');
+        }
+
+        const isFeatureSelected =
+          isFeatureCategoryMeta(cat) ||
+          isFeatureCategoryMeta(sub) ||
+          hasFeatureTag(uniqueTags);
+
+        if (isFeatureSelected) {
+          await syncPostWithFeatureSection(news.id, 'add');
         }
 
         revalidateTag('breaking-news');

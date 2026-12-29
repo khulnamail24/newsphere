@@ -3,6 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toNewsImageUrl } from '@/lib/news-image';
 import { isTopNewsCategoryMeta, hasTopNewsTag, syncPostWithTopNews } from '@/lib/top-news-sync';
+import { isFeatureCategoryMeta, hasFeatureTag, syncPostWithFeatureSection } from '@/lib/feature-section-sync';
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
@@ -292,6 +293,18 @@ export async function PUT(
         await syncPostWithTopNews(id, 'add');
       } else if (finalStatus !== 'PUBLISHED' || (wasTopByCategory && !isTopNow)) {
         await syncPostWithTopNews(id, 'remove');
+      }
+
+      const wasFeatureByCategory = isFeatureCategoryMeta(prevCat) || hasFeatureTag(prevTagNames);
+      const isFeatureNow =
+        isFeatureCategoryMeta(newCat) ||
+        isFeatureCategoryMeta(newSub) ||
+        hasFeatureTag(uniqueTags);
+
+      if (finalStatus === 'PUBLISHED' && isFeatureNow) {
+        await syncPostWithFeatureSection(id, 'add');
+      } else if (finalStatus !== 'PUBLISHED' || (wasFeatureByCategory && !isFeatureNow)) {
+        await syncPostWithFeatureSection(id, 'remove');
       }
 
       revalidateTag('breaking-news');

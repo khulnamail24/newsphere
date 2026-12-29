@@ -28,6 +28,7 @@ import {
   Sun,
   Moon,
   HardDriveDownload,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -146,6 +147,11 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
         name: t('Homepage Reorder', 'হোমপেজ রি-অর্ডার'),
         href: '/admin/reorder',
         icon: ArrowUpDown,
+      },
+      {
+        name: t('Feature Section', 'ফিচার সেকশন'),
+        href: '/admin/feature-section',
+        icon: Sparkles,
       }
     );
   }

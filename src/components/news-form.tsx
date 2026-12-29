@@ -739,13 +739,24 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               <div className="max-h-56 overflow-y-auto border border-gray-200 rounded p-2.5 bg-white space-y-1.5 text-[11px]">
                 {(categoryTab === 'most_used'
                   ? categories.filter((c) =>
-                      ['bangladesh', 'khulnanchal', 'politics', 'economy', 'international', 'sports', 'entertainment', 'education', 'islam-and-life', 'gazette-exclusive', 'top-news'].includes(c.slug)
+                      ['bangladesh', 'khulnanchal', 'politics', 'economy', 'international', 'sports', 'entertainment', 'education', 'islam-and-life', 'gazette-exclusive', 'top-news', 'feature'].includes(c.slug)
                     )
                   : categories
                 ).map((c) => {
                   const isPrimaryChecked = categoryId === c.id;
                   const isTagChecked = tagsInput.split(',').map((t: string) => t.trim().toLowerCase()).includes(c.name.toLowerCase());
                   const isChecked = isPrimaryChecked || isTagChecked;
+                  const isSpecialPlacementCat = (cat: { slug?: string; name?: string }) => {
+                    const slug = String(cat.slug || '').toLowerCase();
+                    const name = String(cat.name || '');
+                    return (
+                      slug === 'top-news' ||
+                      name.includes('টপ নিউজ') ||
+                      slug === 'feature' ||
+                      slug === 'ফিচার' ||
+                      name.trim() === 'ফিচার'
+                    );
+                  };
 
                   return (
                     <div key={c.id} className="space-y-1">
@@ -756,13 +767,12 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                           onChange={(e) => {
                             if (e.target.checked) {
                               const currentPrimary = categories.find((cat) => cat.id === categoryId);
-                              const isCurrentPrimaryTop =
-                                currentPrimary &&
-                                (currentPrimary.slug === 'top-news' || currentPrimary.name.includes('টপ নিউজ'));
-                              const isThisTop = c.slug === 'top-news' || c.name.includes('টপ নিউজ');
+                              const isCurrentPrimarySpecial =
+                                currentPrimary && isSpecialPlacementCat(currentPrimary);
+                              const isThisSpecial = isSpecialPlacementCat(c);
 
-                              // Prefer real section category as primary if user checks both "টপ নিউজ" + e.g. "বাংলাদেশ"
-                              if (!categoryId || (isCurrentPrimaryTop && !isThisTop)) {
+                              // Prefer real section category as primary if user checks both "টপ নিউজ"/"ফিচার" + e.g. "বাংলাদেশ"
+                              if (!categoryId || (isCurrentPrimarySpecial && !isThisSpecial)) {
                                 setCategoryId(c.id);
                               }
                               const currentTags = tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean);
@@ -776,17 +786,16 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                               if (categoryId === c.id) {
                                 // Automatically promote another checked category so categoryId never becomes silently empty
                                 const remSet = new Set(remainingTags.map((t: string) => t.toLowerCase()));
-                                const nextNonTop = categories.find(
+                                const nextRegular = categories.find(
                                   (cat) =>
                                     cat.id !== c.id &&
                                     remSet.has(cat.name.toLowerCase()) &&
-                                    cat.slug !== 'top-news' &&
-                                    !cat.name.includes('টপ নিউজ')
+                                    !isSpecialPlacementCat(cat)
                                 );
                                 const nextAny = categories.find(
                                   (cat) => cat.id !== c.id && remSet.has(cat.name.toLowerCase())
                                 );
-                                setCategoryId(nextNonTop?.id || nextAny?.id || '');
+                                setCategoryId(nextRegular?.id || nextAny?.id || '');
                               }
                             }
                           }}
@@ -797,6 +806,11 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                           {(c.slug === 'top-news' || c.name.includes('টপ নিউজ')) && (
                             <span className="ml-1.5 inline-block px-1.5 py-0.2 bg-amber-100 text-amber-800 text-[10px] font-bold rounded">
                               ★ {t('Homepage Top', 'হোমপেজ টপ')}
+                            </span>
+                          )}
+                          {(c.slug === 'feature' || c.slug === 'ফিচার' || c.name.trim() === 'ফিচার') && (
+                            <span className="ml-1.5 inline-block px-1.5 py-0.2 bg-indigo-100 text-indigo-800 text-[10px] font-bold rounded">
+                              ★ {t('Homepage Feature', 'হোমপেজ ফিচার')}
                             </span>
                           )}
                         </span>

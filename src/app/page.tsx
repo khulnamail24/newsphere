@@ -9,6 +9,8 @@ import HomeHero from '@/components/home-hero';
 import SidebarWidgets from '@/components/sidebar-widgets';
 import CategoryBlock from '@/components/category-block';
 import SpecialTopicSection from '@/components/special-topic-section';
+import FeatureSection from '@/components/feature-section';
+import { FEATURE_SECTION_ID, parseFeatureSectionRecord } from '@/lib/feature-section';
 import OpinionWidget from '@/components/opinion-widget';
 import AdBanner from '@/components/ad-banner';
 import ZoomableAdImage from '@/components/zoomable-ad-image';
@@ -186,12 +188,15 @@ export default async function HomePage() {
 
   // Extract SpecialTopic configs from single fetched array
   const topNewsConfig = allSpecialTopics.find((t: any) => t.id === 'top_news_hero_order') || null;
+  const featureSectionRecord = allSpecialTopics.find((t: any) => t.id === FEATURE_SECTION_ID) || null;
+  const featureConfig = parseFeatureSectionRecord(featureSectionRecord);
   const categoryOrderConfigs = allSpecialTopics.filter((t: any) => String(t.id).startsWith('cat_order_'));
   const activeSpecialTopic: any =
     allSpecialTopics.find(
       (t: any) =>
         t.id !== 'top_news_hero_order' &&
         t.id !== 'custom_breaking_ticker' &&
+        t.id !== FEATURE_SECTION_ID &&
         !String(t.id).startsWith('cat_order_')
     ) || {
       title: 'গেজেট প্রতিবেদন',
@@ -204,11 +209,11 @@ export default async function HomePage() {
   const activeSpecialTopicIds = parseNewsIds(activeSpecialTopic?.newsIds);
   const topNewsIds = parseNewsIds(topNewsConfig?.newsIds);
 
-  // Fetch any pinned Top News or Special Topic IDs not already in the latest 150
+  // Fetch any pinned Top News, Feature Section, or Special Topic IDs not already in the latest 250
   const loadedIdSet = new Set(allHydratedNews.map((n: any) => n.id));
-  const missingIds = Array.from(new Set([...topNewsIds, ...activeSpecialTopicIds])).filter(
-    (id) => id && !loadedIdSet.has(id)
-  );
+  const missingIds = Array.from(
+    new Set([...topNewsIds, ...featureConfig.newsIds, ...activeSpecialTopicIds])
+  ).filter((id) => id && !loadedIdSet.has(id));
   let extraHydratedNews: any[] = [];
   if (missingIds.length > 0) {
     try {
@@ -480,6 +485,131 @@ export default async function HomePage() {
   const motamotNews = getCategoryNews(8);
   const literatureNews = getCategoryNews(9);
 
+  // Build Feature Section news list (up to 5: index 0 = Feature Lead, 1..4 = side 2x2 grid)
+  const featureNews: any[] = [];
+  for (const id of featureConfig.newsIds) {
+    if (featureNews.length >= 5) break;
+    const found = allNewsById.get(id);
+    if (found && !featureNews.some((n) => n.id === found.id)) {
+      featureNews.push(found);
+    }
+  }
+
+  if (featureConfig.autoFillFromCategory && featureNews.length < 5) {
+    const featureAliases = new Set(['feature', 'features', 'ফিচার']);
+    const featureCatIds = new Set<string>();
+    for (const c of allDbCategories) {
+      if (featureAliases.has(c.slug) || featureAliases.has(c.name)) {
+        featureCatIds.add(c.id);
+      }
+    }
+    for (const c of allDbCategories) {
+      if (c.parentId && featureCatIds.has(c.parentId)) {
+        featureCatIds.add(c.id);
+      }
+    }
+
+    const categoryMatches = newsWithImages.filter(
+      (item: any) =>
+        featureCatIds.has(item.categoryId) ||
+        (item.subCategoryId && featureCatIds.has(item.subCategoryId)) ||
+        (item.category?.slug && featureAliases.has(item.category.slug)) ||
+        (item.subCategory?.slug && featureAliases.has(item.subCategory.slug)) ||
+        (item.category?.name && featureAliases.has(item.category.name)) ||
+        (item.subCategory?.name && featureAliases.has(item.subCategory.name))
+    );
+
+    for (const item of categoryMatches) {
+      if (featureNews.length >= 5) break;
+      if (!featureNews.some((n) => n.id === item.id)) {
+        featureNews.push(item);
+      }
+    }
+
+    // If still sparse, run one targeted fallback query covering Feature category + "ফিচার" tags
+    if (featureNews.length < 5) {
+      try {
+        const featureTagRows = await prisma.newsTag.findMany({
+          where: {
+            tag: {
+              OR: [
+                { slug: { in: ['feature', 'features', 'ফিচার'] } },
+                { name: { in: ['feature', 'features', 'ফিচার'] } },
+              ],
+            },
+          },
+          select: { newsId: true },
+        });
+        const featureTaggedIds = Array.from(new Set(featureTagRows.map((r) => r.newsId)));
+        const orClauses: Record<string, any>[] = [];
+        if (featureCatIds.size > 0) {
+          const ids = Array.from(featureCatIds);
+          orClauses.push({ categoryId: { $in: ids } });
+          orClauses.push({ subCategoryId: { $in: ids } });
+        }
+        if (featureTaggedIds.length > 0) {
+          orClauses.push({ _id: { $in: featureTaggedIds } });
+        }
+        if (orClauses.length > 0) {
+          const extraFeatureRaw = await findNewsLight({
+            match: {
+              status: 'PUBLISHED',
+              title: { $ne: 'Auto Draft' },
+              $or: orClauses,
+            },
+            sort: { publishedAt: -1 },
+            limit: 10,
+          });
+          for (const doc of extraFeatureRaw.map(hydrateNews)) {
+            if (featureNews.length >= 5) break;
+            if (!featureNews.some((n) => n.id === doc.id)) {
+              featureNews.push(doc);
+            }
+          }
+        }
+      } catch {
+        // Ignore transient fallback errors
+      }
+    }
+
+    // Out-of-the-box preview: if admin hasn't pinned any Feature articles AND Feature category has none yet,
+    // fill from latest published news so the section is visible right away.
+    if (featureNews.length === 0 && featureConfig.newsIds.length === 0) {
+      for (const item of heroNewsFallback) {
+        if (featureNews.length >= 5) break;
+        if (!featureNews.some((n) => n.id === item.id)) {
+          featureNews.push(item);
+        }
+      }
+    }
+  }
+
+  // Fetch body content ONLY for the #1 Feature Lead article if excerpt is enabled
+  if (
+    featureConfig.isActive &&
+    featureConfig.showLeadExcerpt &&
+    featureNews.length > 0 &&
+    !featureNews[0].content
+  ) {
+    try {
+      const featureLeadBody = await prisma.news.findUnique({
+        where: { id: featureNews[0].id },
+        select: { content: true },
+      });
+      if (featureLeadBody?.content) {
+        featureNews[0] = { ...featureNews[0], content: featureLeadBody.content };
+      }
+    } catch {
+      // Skip excerpt silently if content lookup fails
+    }
+  }
+
+  const serializedFeatureNews = serializeList(featureNews);
+  const renderFeatureAt = (pos: string) =>
+    featureConfig.isActive && featureConfig.position === pos && serializedFeatureNews.length > 0 ? (
+      <FeatureSection config={featureConfig} news={serializedFeatureNews as any} />
+    ) : null;
+
   // Map special topic banner news maintaining admin ordering
   let specialTopicBannerNews: any[] = [];
   if (activeSpecialTopicIds.length > 0) {
@@ -525,12 +655,18 @@ export default async function HomePage() {
         {/* Top Ad slot (hidden when no active top_banner ad is set) */}
         <AdBanner ad={topAd} fallbackText="বিজ্ঞাপন ব্যানার" hideIfEmpty={true} className="h-20 sm:h-24" />
 
+        {/* Optional Feature Section: Full Width Directly Below Breaking News */}
+        {renderFeatureAt('below_breaking')}
+
         {/* Main 2-Column Grid (Left Main Content 9 Cols + Right Sidebar 3 Cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* Left Column (9 Cols on LG): Hero + Category Blocks + Media Galleries */}
           <div className="lg:col-span-9 space-y-6">
             {/* 2. Main Lead Hero Section */}
             <HomeHero news={heroNews as any} />
+
+            {/* Optional Feature Section: After Hero */}
+            {renderFeatureAt('after_hero')}
 
             {/* Ad slot: After Hero (Neo Tech Computer default banner, overridable from Admin Ads) */}
             {getAd('home_after_hero') || getAd('home_before_bangladesh_khulna') ? (
@@ -555,6 +691,9 @@ export default async function HomePage() {
                 <CategoryBlock title="খুলনাঞ্চল" slug="khulnanchal" news={khulnaNews as any} mobileLayout="list" />
               </div>
             )}
+
+            {/* Optional Feature Section: After Bangladesh & Khulnanchal */}
+            {renderFeatureAt('after_bangladesh_khulna')}
 
             {/* Middle Ad slot (Kakon Printing default banner, overridable from Admin Ads) */}
             {getAd('middle_banner') || getAd('home_before_politics_economy') ? (
@@ -603,6 +742,9 @@ export default async function HomePage() {
                 <CategoryBlock title="শিক্ষা" slug="education" news={educationNews as any} mobileLayout="list" />
               </div>
             )}
+
+            {/* Optional Feature Section: After Economy & Education */}
+            {renderFeatureAt('after_economy_education')}
 
             {/* Ad slot: Before Sports */}
             <AdBanner ad={getAd('home_before_sports')} className="h-20 sm:h-24" />
@@ -659,6 +801,9 @@ export default async function HomePage() {
             {/* Ad slot: Before Photo Section */}
             <AdBanner ad={getAd('home_before_photo_gallery')} className="h-20 sm:h-24" />
 
+            {/* Optional Feature Section: Before Photo Gallery */}
+            {renderFeatureAt('before_photo_gallery')}
+
             {/* 11. Photo Section (ছবি) */}
             <PhotoSection photos={serializeList(photos)} newsWithPhotos={serializeList(latestNews)} />
           </div>
@@ -677,6 +822,15 @@ export default async function HomePage() {
           </div>
         </div>
       </main>
+
+      {/* Optional Feature Section: Full Width Before Video Section */}
+      {featureConfig.isActive &&
+        featureConfig.position === 'full_width_before_video' &&
+        serializedFeatureNews.length > 0 && (
+          <div className="max-w-[1520px] mx-auto px-2.5 sm:px-6 lg:px-8 w-full mt-4">
+            <FeatureSection config={featureConfig} news={serializedFeatureNews as any} />
+          </div>
+        )}
 
       {/* Ad slot: Before Video Section */}
       <div className="max-w-[1520px] mx-auto px-2.5 sm:px-6 lg:px-8 w-full my-4">
