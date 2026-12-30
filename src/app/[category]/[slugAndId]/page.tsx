@@ -285,7 +285,7 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
     };
 
     // Run all supporting queries in PARALLEL via zero-Base64 MongoDB projection
-    const [relatedRaw, latestRaw, popularRaw, sidebarAd, allCats, topNewsConfig] = await Promise.all([
+    const [relatedRaw, latestRaw, popularRaw, sidebarAd, allCats, topNewsConfig, featureConfig] = await Promise.all([
       findNewsLight({
         match: {
           categoryId: news.categoryId,
@@ -310,9 +310,10 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
       }),
       prisma.category.findMany({ select: { id: true, name: true, slug: true } }),
       prisma.specialTopic.findUnique({ where: { id: 'top_news_hero_order' } }).catch(() => null),
+      prisma.specialTopic.findUnique({ where: { id: 'home_feature_section' } }).catch(() => null),
     ]);
 
-    // Check if this news is selected as Top News from Admin Dashboard (Reorder / Top News category / tag)
+    // Check if this news is selected as Top News or Feature from Admin Dashboard (Reorder / Category / Tag)
     let savedTopIds: string[] = [];
     if (topNewsConfig?.newsIds) {
       try {
@@ -320,6 +321,15 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
         if (Array.isArray(parsed)) savedTopIds = parsed;
       } catch {
         savedTopIds = String(topNewsConfig.newsIds).split(',').filter(Boolean);
+      }
+    }
+    let savedFeatureIds: string[] = [];
+    if (featureConfig?.newsIds) {
+      try {
+        const parsed = JSON.parse(featureConfig.newsIds);
+        if (Array.isArray(parsed)) savedFeatureIds = parsed;
+      } catch {
+        savedFeatureIds = String(featureConfig.newsIds).split(',').filter(Boolean);
       }
     }
     const newsTagNames: string[] = (news.tags || [])
@@ -330,8 +340,13 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
       ['top-news', 'top_news', 'topnews'].includes(String(news.category?.slug || '').toLowerCase()) ||
       String(news.category?.name || '').includes('টপ নিউজ') ||
       newsTagNames.some((n) => n === 'টপ নিউজ' || n === 'top news' || n === 'top-news');
+    const isFeatureSelected =
+      savedFeatureIds.includes(news.id) ||
+      ['feature', 'features', 'ফিচার'].includes(String(news.category?.slug || '').toLowerCase()) ||
+      String(news.category?.name || '').includes('ফিচার') ||
+      newsTagNames.some((n) => n === 'ফিচার' || n === 'feature' || n === 'features');
 
-    // Build clean, deduplicated breadcrumb items (e.g. টপ নিউজ, বাংলাদেশ)
+    // Build clean, deduplicated breadcrumb items (e.g. টপ নিউজ, ফিচার, বাংলাদেশ)
     const breadcrumbItems: { name: string; href: string }[] = [];
     const seenNames = new Set<string>();
     const pushCrumb = (name: string | undefined | null, href: string) => {
@@ -343,6 +358,9 @@ export default async function DynamicRouteResolver({ params, searchParams }: Rou
 
     if (isTopNewsSelected) {
       pushCrumb('টপ নিউজ', '/');
+    }
+    if (isFeatureSelected) {
+      pushCrumb('ফিচার', '/feature');
     }
     if (news.category?.name) {
       pushCrumb(news.category.name, `/${news.category.slug || 'news'}`);
