@@ -17,34 +17,6 @@ interface FeatureSectionProps {
   news: FeatureNewsItem[];
 }
 
-function getExcerpt(html?: string | null, maxLen = 220): string {
-  if (!html) return '';
-  const text = html
-    .replace(/rnrn/g, ' ')
-    .replace(/\\r\\n/g, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim();
-  return text.length > maxLen ? `${text.slice(0, maxLen)}...` : text;
-}
-
-function formatBanglaDate(dateVal?: string | Date | null): string {
-  if (!dateVal) return '';
-  const d = new Date(dateVal);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('bn-BD', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Asia/Dhaka',
-  });
-}
-
 export default function FeatureSection({ config, news }: FeatureSectionProps) {
   if (!config.isActive || !news || news.length === 0) return null;
 
@@ -69,8 +41,6 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         ? 'text-right sm:pl-28'
         : 'text-center sm:px-28';
   const viewAllSideClass = headerAlign === 'right' ? 'left-3.5' : 'right-3.5';
-  const leadExcerpt = config.showLeadExcerpt ? getExcerpt(lead.content, 240) : '';
-  const leadDate = formatBanglaDate(lead.publishedAt);
 
   return (
     <section
@@ -133,52 +103,30 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         >
           <Link
             href={`/${lead.category?.slug || linkSlug}/${lead.id}`}
-            className="relative block aspect-[16/10] w-full overflow-hidden bg-slate-100 shrink-0"
+            className="block aspect-[16/10] lg:aspect-auto lg:flex-1 w-full overflow-hidden bg-slate-100"
           >
             <SafeImage
               src={lead.featuredImage}
               alt={lead.title}
               className="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300"
             />
-            <span className="absolute bottom-2.5 left-2.5 bg-[#031662]/85 text-white text-[12px] font-medium px-2.5 py-0.5 rounded backdrop-blur-[1px]">
-              ফিচার লিড
-            </span>
           </Link>
 
-          <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-2.5">
-            <div>
-              <Link href={`/${lead.category?.slug || linkSlug}/${lead.id}`} className="block">
-                <h3
-                  style={{
-                    fontFamily:
-                      "solaimanLipi, SolaimanLipi, 'Noto Sans Bengali', 'Hind Siliguri', Bangla, sans-serif",
-                    margin: 0,
-                  }}
-                  className="text-[21px] sm:text-[24px] leading-[1.35] font-normal text-[#000000] group-hover:text-[#0693FF] transition break-words"
-                >
-                  {lead.title}
-                </h3>
-              </Link>
-              {leadExcerpt && (
-                <p className="text-[17px] leading-[1.45] text-[#333333] line-clamp-3 mt-2">
-                  {leadExcerpt}
-                </p>
-              )}
-            </div>
-
-            {(lead.category?.name || leadDate) && (
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[12.5px] text-slate-500">
-                {lead.category?.name ? (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium truncate">
-                    {lead.category.name}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                {leadDate && <span className="shrink-0">{leadDate}</span>}
-              </div>
-            )}
-          </div>
+          <Link
+            href={`/${lead.category?.slug || linkSlug}/${lead.id}`}
+            className="p-3.5 sm:p-4 shrink-0 block"
+          >
+            <h3
+              style={{
+                fontFamily:
+                  "solaimanLipi, SolaimanLipi, 'Noto Sans Bengali', 'Hind Siliguri', Bangla, sans-serif",
+                margin: 0,
+              }}
+              className="text-[21px] sm:text-[24px] leading-[1.35] font-normal text-[#000000] group-hover:text-[#0693FF] transition break-words"
+            >
+              {lead.title}
+            </h3>
+          </Link>
         </article>
 
         {/* Slots (2), (3), (4), (5): Right 2x2 Grid */}
