@@ -48,12 +48,12 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         backgroundColor: sectionBg,
         fontFamily: 'Bangla, sans-serif',
       }}
-      className="w-full border border-slate-200/90 rounded-lg p-3 sm:p-4"
+      className="w-full border border-slate-200/90 rounded-none p-3 sm:p-4"
     >
       {/* Full-Width Top Banner Bar matching wireframe */}
       <div
         style={{ backgroundColor: headerBg, color: headerText }}
-        className={`w-full rounded-md px-4 py-2 sm:py-2.5 mb-3.5 relative flex items-center ${headerJustifyClass} border border-slate-200/60 shadow-xs`}
+        className={`w-full rounded-none px-4 py-2 sm:py-2.5 mb-3.5 relative flex items-center ${headerJustifyClass} border border-slate-200/60 shadow-xs`}
       >
         <Link
           href={`/${linkSlug}`}
@@ -84,7 +84,7 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         <Link
           href={`/${linkSlug}`}
           style={{ color: headerText, borderColor: 'currentColor' }}
-          className={`hidden sm:inline-flex items-center gap-1 absolute ${viewAllSideClass} top-1/2 -translate-y-1/2 text-[14px] font-medium border px-3 py-1 rounded-full opacity-85 hover:opacity-100 transition`}
+          className={`hidden sm:inline-flex items-center gap-1 absolute ${viewAllSideClass} top-1/2 -translate-y-1/2 text-[14px] font-medium border px-3 py-1 rounded-none opacity-85 hover:opacity-100 transition`}
         >
           <span>সব দেখুন</span>
           <span aria-hidden="true" className="text-[16px] leading-none">
@@ -99,7 +99,7 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         <article
           className={`${
             sideCards.length > 0 ? 'lg:col-span-6' : 'lg:col-span-12'
-          } h-full flex flex-col bg-white border border-slate-200/80 rounded-md overflow-hidden group hover:shadow-md transition`}
+          } h-full flex flex-col bg-white border border-slate-200/80 rounded-none overflow-hidden group hover:shadow-md transition`}
         >
           <Link
             href={`/${lead.category?.slug || linkSlug}/${lead.id}`}
@@ -135,7 +135,7 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
             {sideCards.map((item) => (
               <article
                 key={item.id}
-                className="bg-white border border-slate-200/80 rounded-md overflow-hidden flex flex-col group hover:shadow-sm transition"
+                className="bg-white border border-slate-200/80 rounded-none overflow-hidden flex flex-col group hover:shadow-sm transition"
               >
                 <Link
                   href={`/${item.category?.slug || linkSlug}/${item.id}`}
