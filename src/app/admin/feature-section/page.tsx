@@ -441,7 +441,7 @@ export default function AdminFeatureSectionPage() {
         ) : (
           <div
             style={{ backgroundColor: config.sectionBgColor || '#f4f8ff' }}
-            className="border border-slate-200 rounded-lg p-3 sm:p-4 space-y-3"
+            className="border-2 border-[#000000] rounded-none overflow-hidden"
           >
             {/* Full-Width Top Banner Preview */}
             <div
@@ -449,13 +449,13 @@ export default function AdminFeatureSectionPage() {
                 backgroundColor: config.headerBgColor || '#031662',
                 color: config.headerTextColor || '#ffffff',
               }}
-              className={`w-full rounded-md px-4 py-2 ${
+              className={`w-full rounded-none px-4 py-2 ${
                 config.headerTextAlign === 'left'
                   ? 'text-left'
                   : config.headerTextAlign === 'right'
                     ? 'text-right'
                     : 'text-center'
-              } border border-slate-200/60 shadow-xs`}
+              }`}
             >
               <div
                 style={{
@@ -477,9 +477,10 @@ export default function AdminFeatureSectionPage() {
             </div>
 
             {/* 5-Slot Grid matching user sketch */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-              {/* Slot (1): Feature Lead */}
-              <div className="lg:col-span-6">
+            <div className="p-3 sm:p-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+              {/* Slot (1): Feature Lead (Right on desktop, first on mobile) */}
+              <div className="lg:col-span-6 order-1 lg:order-2">
                 {slotLead ? (
                   <div className="h-full bg-white border-2 border-[#031662]/30 rounded-lg overflow-hidden flex flex-col">
                     <div className="relative aspect-[16/9] bg-slate-100 overflow-hidden">
@@ -541,8 +542,8 @@ export default function AdminFeatureSectionPage() {
                 )}
               </div>
 
-              {/* Slots (2), (3), (4), (5) */}
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Slots (2), (3), (4), (5) (Left on desktop) */}
+              <div className="lg:col-span-6 order-2 lg:order-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {sideSlots.map(({ idx, item }) => (
                   <div key={idx} className="min-h-[140px]">
                     {item ? (
@@ -613,6 +614,7 @@ export default function AdminFeatureSectionPage() {
                     )}
                   </div>
                 ))}
+              </div>
               </div>
             </div>
           </div>

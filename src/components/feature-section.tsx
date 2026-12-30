@@ -48,12 +48,12 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         backgroundColor: sectionBg,
         fontFamily: 'Bangla, sans-serif',
       }}
-      className="w-full border border-slate-200/90 rounded-none p-3 sm:p-4"
+      className="w-full border-2 border-[#000000] rounded-none overflow-hidden"
     >
-      {/* Full-Width Top Banner Bar matching wireframe */}
+      {/* Full-Width Top Banner Bar flush against top/left/right black borders */}
       <div
         style={{ backgroundColor: headerBg, color: headerText }}
-        className={`w-full rounded-none px-4 py-2 sm:py-2.5 mb-3.5 relative flex items-center ${headerJustifyClass} border border-slate-200/60 shadow-xs`}
+        className={`w-full rounded-none px-4 py-2 sm:py-2.5 relative flex items-center ${headerJustifyClass}`}
       >
         <Link
           href={`/${linkSlug}`}
@@ -93,12 +93,13 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         </Link>
       </div>
 
-      {/* 5-Card Wireframe Grid: Left Feature Lead (1) + Right 2x2 Grid (2, 3, 4, 5) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-        {/* Slot (1): Feature Lead */}
+      {/* 5-Card Wireframe Grid: Left 2x2 Grid (2, 3, 4, 5) + Right Feature Lead (1) */}
+      <div className="p-3 sm:p-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+        {/* Slot (1): Feature Lead (Right on desktop, first on mobile) */}
         <article
           className={`${
-            sideCards.length > 0 ? 'lg:col-span-6' : 'lg:col-span-12'
+            sideCards.length > 0 ? 'lg:col-span-6 order-1 lg:order-2' : 'lg:col-span-12'
           } h-full flex flex-col bg-white border border-slate-200/80 rounded-none overflow-hidden group hover:shadow-md transition`}
         >
           <Link
@@ -129,9 +130,9 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
           </Link>
         </article>
 
-        {/* Slots (2), (3), (4), (5): Right 2x2 Grid */}
+        {/* Slots (2), (3), (4), (5): Left 2x2 Grid on desktop */}
         {sideCards.length > 0 && (
-          <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-3.5 content-stretch">
+          <div className="lg:col-span-6 order-2 lg:order-1 grid grid-cols-2 gap-3 sm:gap-3.5 content-stretch">
             {sideCards.map((item) => (
               <article
                 key={item.id}
@@ -165,6 +166,7 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
             ))}
           </div>
         )}
+        </div>
       </div>
     </section>
   );
