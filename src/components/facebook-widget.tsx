@@ -42,14 +42,14 @@ export default function FacebookWidget() {
         href={FACEBOOK_PAGE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="block relative w-full h-[92px] overflow-hidden bg-[#031662] group"
+        className="block relative w-full h-[92px] overflow-hidden bg-[#e6f9ea] border-b border-slate-100 group"
       >
         <img
-          src="/images/newsphere_fb_cover.jpg"
+          src="/images/newsphere_fb_cover.jpg?v=2"
           alt="NEWSphere ফেসবুক কভার"
-          className="w-full h-full object-cover object-[center_28%] group-hover:scale-[1.03] transition-transform duration-300 block"
+          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300 block"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/45 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-black/10 to-transparent" />
       </a>
 
       {/* Overlapping Circular Avatar + Page Info + Equal-Size English Action Buttons */}
