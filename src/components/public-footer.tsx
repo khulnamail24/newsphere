@@ -86,7 +86,7 @@ export default async function PublicFooter() {
               {/* Official Real-Color Social Media Icons above Google Play (Mobile/Tablet only; Desktop shows them in Header) */}
               <div className="flex lg:hidden items-center gap-2.5">
                 <a
-                  href="https://www.facebook.com/61597165270945/"
+                  href="https://www.facebook.com/newspherebd24"
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Facebook"

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-const DEFAULT_PAGE_ID = '61597165270945';
+const DEFAULT_PAGE_ID = 'newspherebd24';
 
 function formatFollowers(count: number): string {
   return `${count.toLocaleString('en-US')} Followers`;

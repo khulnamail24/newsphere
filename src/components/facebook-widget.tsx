@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const FACEBOOK_PAGE_URL = 'https://www.facebook.com/61597165270945/';
+const FACEBOOK_PAGE_URL = 'https://www.facebook.com/newspherebd24';
 
 export default function FacebookWidget() {
   const [followersText, setFollowersText] = useState<string | null>(null);

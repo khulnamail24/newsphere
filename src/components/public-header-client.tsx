@@ -310,7 +310,7 @@ export default function PublicHeaderClient({ categories, formattedDate }: Public
         <div className="right w-[31%] flex flex-col items-end justify-center">
           <div className="social flex items-center gap-6 leading-none">
             <a
-              href="https://www.facebook.com/61597165270945/"
+              href="https://www.facebook.com/newspherebd24"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#1877F2] hover:scale-110 transition-transform flex items-center justify-center"
