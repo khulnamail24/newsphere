@@ -9,6 +9,7 @@ import {
   FEATURE_SECTION_ID,
   parseFeatureSectionRecord,
   sanitizeFontSize,
+  sanitizeGradient,
   sanitizeHexColor,
   sanitizeNewsIds,
   sanitizePosition,
@@ -222,6 +223,7 @@ export async function PUT(req: Request) {
         body.headerBgColor,
         DEFAULT_FEATURE_SECTION_CONFIG.headerBgColor
       ),
+      headerGradient: sanitizeGradient(body.headerGradient),
       headerTextColor: sanitizeHexColor(
         body.headerTextColor,
         DEFAULT_FEATURE_SECTION_CONFIG.headerTextColor
@@ -234,6 +236,10 @@ export async function PUT(req: Request) {
       sectionBgColor: sanitizeHexColor(
         body.sectionBgColor,
         DEFAULT_FEATURE_SECTION_CONFIG.sectionBgColor
+      ),
+      borderColor: sanitizeHexColor(
+        body.borderColor,
+        DEFAULT_FEATURE_SECTION_CONFIG.borderColor
       ),
       linkSlug: sanitizeSlug(body.linkSlug),
       autoFillFromCategory:

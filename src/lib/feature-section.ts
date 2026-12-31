@@ -25,10 +25,12 @@ export interface FeatureSectionConfig {
   isActive: boolean;
   position: FeaturePosition;
   headerBgColor: string;
+  headerGradient: string;
   headerTextColor: string;
   headerFontSize: number;
   headerTextAlign: FeatureTitleAlign;
   sectionBgColor: string;
+  borderColor: string;
   linkSlug: string;
   autoFillFromCategory: boolean;
   showLeadExcerpt: boolean;
@@ -41,10 +43,12 @@ export const DEFAULT_FEATURE_SECTION_CONFIG: FeatureSectionConfig = {
   isActive: true,
   position: 'below_breaking',
   headerBgColor: '#031662',
+  headerGradient: '',
   headerTextColor: '#ffffff',
   headerFontSize: 28,
   headerTextAlign: 'center',
   sectionBgColor: '#f4f8ff',
+  borderColor: '#000000',
   linkSlug: 'feature',
   autoFillFromCategory: true,
   showLeadExcerpt: true,
@@ -52,12 +56,20 @@ export const DEFAULT_FEATURE_SECTION_CONFIG: FeatureSectionConfig = {
 };
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const SAFE_GRADIENT_RE = /^linear-gradient\([0-9a-zA-Z#%,.\s()-]+\)$/;
 
 export function sanitizeHexColor(value: unknown, fallback: string): string {
   if (typeof value === 'string' && HEX_COLOR_RE.test(value.trim())) {
     return value.trim();
   }
   return fallback;
+}
+
+export function sanitizeGradient(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.trim();
+  if (!cleaned || cleaned.length > 220) return '';
+  return SAFE_GRADIENT_RE.test(cleaned) ? cleaned : '';
 }
 
 export function sanitizeFontSize(value: unknown, fallback = 28): number {
@@ -161,6 +173,7 @@ export function parseFeatureSectionRecord(
       settings.headerBgColor,
       DEFAULT_FEATURE_SECTION_CONFIG.headerBgColor
     ),
+    headerGradient: sanitizeGradient(settings.headerGradient),
     headerTextColor: sanitizeHexColor(
       settings.headerTextColor,
       DEFAULT_FEATURE_SECTION_CONFIG.headerTextColor
@@ -173,6 +186,10 @@ export function parseFeatureSectionRecord(
     sectionBgColor: sanitizeHexColor(
       settings.sectionBgColor,
       DEFAULT_FEATURE_SECTION_CONFIG.sectionBgColor
+    ),
+    borderColor: sanitizeHexColor(
+      settings.borderColor,
+      DEFAULT_FEATURE_SECTION_CONFIG.borderColor
     ),
     linkSlug: sanitizeSlug(settings.linkSlug),
     autoFillFromCategory:
@@ -192,10 +209,15 @@ export function serializeFeatureSettings(config: FeatureSectionConfig): string {
     subtitle: config.subtitle,
     position: config.position,
     headerBgColor: config.headerBgColor,
+    headerGradient: sanitizeGradient(config.headerGradient),
     headerTextColor: config.headerTextColor,
     headerFontSize: sanitizeFontSize(config.headerFontSize),
     headerTextAlign: sanitizeTextAlign(config.headerTextAlign),
     sectionBgColor: config.sectionBgColor,
+    borderColor: sanitizeHexColor(
+      config.borderColor,
+      DEFAULT_FEATURE_SECTION_CONFIG.borderColor
+    ),
     linkSlug: config.linkSlug,
     autoFillFromCategory: config.autoFillFromCategory,
     showLeadExcerpt: config.showLeadExcerpt,

@@ -24,10 +24,12 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
   const sideCards = news.slice(1, 5);
   const linkSlug = config.linkSlug || 'feature';
   const headerBg = config.headerBgColor || '#031662';
+  const headerGradient = config.headerGradient || '';
   const headerText = config.headerTextColor || '#ffffff';
   const headerFontSize = Math.max(18, Math.min(48, Number(config.headerFontSize) || 28));
   const headerAlign = config.headerTextAlign || 'center';
   const sectionBg = config.sectionBgColor || '#f4f8ff';
+  const borderColor = config.borderColor || '#000000';
   const headerJustifyClass =
     headerAlign === 'left'
       ? 'justify-start'
@@ -46,18 +48,31 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
     <section
       style={{
         backgroundColor: sectionBg,
+        borderColor,
         fontFamily: 'Bangla, sans-serif',
       }}
-      className="w-full border-2 border-[#000000] rounded-none overflow-hidden"
+      className="w-full border-2 rounded-none overflow-hidden"
     >
-      {/* Full-Width Top Banner Bar flush against top/left/right black borders */}
+      {/* Full-Width Top Banner Bar flush against top/left/right borders */}
       <div
-        style={{ backgroundColor: headerBg, color: headerText }}
-        className={`w-full rounded-none px-4 py-2 sm:py-2.5 relative flex items-center ${headerJustifyClass}`}
+        style={{ background: headerGradient || headerBg, color: headerText }}
+        className={`w-full rounded-none px-4 py-2 sm:py-2.5 relative flex items-center ${headerJustifyClass} overflow-hidden`}
       >
+        {headerGradient && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-8 -top-8 w-28 h-28 rounded-full bg-amber-300/20 blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-cyan-300/20 blur-2xl"
+            />
+          </>
+        )}
         <Link
           href={`/${linkSlug}`}
-          className={`${headerTextAlignClass} hover:opacity-90 transition-opacity w-full sm:w-auto`}
+          className={`relative z-10 ${headerTextAlignClass} hover:opacity-90 transition-opacity w-full sm:w-auto`}
           style={{ color: headerText }}
         >
           <h2
@@ -67,9 +82,19 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
               color: headerText,
               margin: 0,
             }}
-            className="leading-tight font-semibold tracking-tight"
+            className="leading-tight font-semibold tracking-tight inline-flex items-center gap-2"
           >
-            {config.title || 'ফিচার'}
+            {headerGradient && (
+              <span aria-hidden="true" className="text-amber-300 text-[0.7em] leading-none">
+                ✦
+              </span>
+            )}
+            <span>{config.title || 'ফিচার'}</span>
+            {headerGradient && (
+              <span aria-hidden="true" className="text-amber-300 text-[0.7em] leading-none">
+                ✦
+              </span>
+            )}
           </h2>
           {config.subtitle && (
             <p
@@ -84,7 +109,7 @@ export default function FeatureSection({ config, news }: FeatureSectionProps) {
         <Link
           href={`/${linkSlug}`}
           style={{ color: headerText, borderColor: 'currentColor' }}
-          className={`hidden sm:inline-flex items-center gap-1 absolute ${viewAllSideClass} top-1/2 -translate-y-1/2 text-[14px] font-medium border px-3 py-1 rounded-none opacity-85 hover:opacity-100 transition`}
+          className={`hidden sm:inline-flex items-center gap-1 absolute z-10 ${viewAllSideClass} top-1/2 -translate-y-1/2 text-[14px] font-medium border px-3 py-1 rounded-none opacity-90 hover:opacity-100 bg-white/10 hover:bg-white/20 transition`}
         >
           <span>সব দেখুন</span>
           <span aria-hidden="true" className="text-[16px] leading-none">

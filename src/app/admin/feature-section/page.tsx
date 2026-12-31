@@ -82,10 +82,73 @@ const FONT_SIZE_PRESETS = [
 ];
 
 const BG_COLOR_PRESETS = [
+  { hex: '#f6f4ff', label: 'New Year Tint' },
   { hex: '#f4f8ff', label: 'Ice Blue' },
   { hex: '#f8fafc', label: 'Soft Gray' },
   { hex: '#f3f7f6', label: 'Mint Tint' },
+  { hex: '#fffbeb', label: 'Warm Gold' },
   { hex: '#ffffff', label: 'Pure White' },
+];
+
+const BORDER_COLOR_PRESETS = [
+  { hex: '#3b2d96', label: 'New Year Indigo' },
+  { hex: '#031662', label: 'Navy' },
+  { hex: '#000000', label: 'Black' },
+  { hex: '#be185d', label: 'Magenta' },
+  { hex: '#991b1b', label: 'Crimson' },
+  { hex: '#cbd5e1', label: 'Soft Gray' },
+];
+
+const THEME_PRESETS: Array<{
+  id: string;
+  en: string;
+  bn: string;
+  headerBgColor: string;
+  headerGradient: string;
+  headerTextColor: string;
+  sectionBgColor: string;
+  borderColor: string;
+}> = [
+  {
+    id: 'newyear2027',
+    en: 'New Year 2027',
+    bn: 'নববর্ষ ২০২৭',
+    headerBgColor: '#3b2d96',
+    headerGradient: 'linear-gradient(90deg, #be185d 0%, #3b2d96 50%, #0284c7 100%)',
+    headerTextColor: '#ffffff',
+    sectionBgColor: '#f6f4ff',
+    borderColor: '#3b2d96',
+  },
+  {
+    id: 'newsphere',
+    en: 'NEWSphere Blue',
+    bn: 'NEWSphere ব্লু',
+    headerBgColor: '#031662',
+    headerGradient: 'linear-gradient(90deg, #031662 0%, #043096 55%, #0565d6 100%)',
+    headerTextColor: '#ffffff',
+    sectionBgColor: '#f4f8ff',
+    borderColor: '#031662',
+  },
+  {
+    id: 'classic',
+    en: 'Classic Dark',
+    bn: 'ক্লাসিক কালো',
+    headerBgColor: '#1e293b',
+    headerGradient: '',
+    headerTextColor: '#ffffff',
+    sectionBgColor: '#f4f8ff',
+    borderColor: '#000000',
+  },
+  {
+    id: 'gold_crimson',
+    en: 'Gold & Crimson',
+    bn: 'লাল ও সোনালি',
+    headerBgColor: '#991b1b',
+    headerGradient: 'linear-gradient(90deg, #991b1b 0%, #b45309 55%, #d97706 100%)',
+    headerTextColor: '#ffffff',
+    sectionBgColor: '#fffbeb',
+    borderColor: '#991b1b',
+  },
 ];
 
 const POSITION_OPTIONS: Array<{ value: FeaturePosition; en: string; bn: string }> = [
@@ -129,10 +192,12 @@ const DEFAULT_CONFIG: FeatureSectionConfig = {
   isActive: true,
   position: 'below_breaking',
   headerBgColor: '#031662',
+  headerGradient: '',
   headerTextColor: '#ffffff',
   headerFontSize: 28,
   headerTextAlign: 'center',
   sectionBgColor: '#f4f8ff',
+  borderColor: '#000000',
   linkSlug: 'feature',
   autoFillFromCategory: true,
   showLeadExcerpt: true,
@@ -440,13 +505,16 @@ export default function AdminFeatureSectionPage() {
           <div className="h-[300px] bg-slate-100 rounded-lg animate-pulse" />
         ) : (
           <div
-            style={{ backgroundColor: config.sectionBgColor || '#f4f8ff' }}
-            className="border-2 border-[#000000] rounded-none overflow-hidden"
+            style={{
+              backgroundColor: config.sectionBgColor || '#f4f8ff',
+              borderColor: config.borderColor || '#000000',
+            }}
+            className="border-2 rounded-none overflow-hidden"
           >
             {/* Full-Width Top Banner Preview */}
             <div
               style={{
-                backgroundColor: config.headerBgColor || '#031662',
+                background: config.headerGradient || config.headerBgColor || '#031662',
                 color: config.headerTextColor || '#ffffff',
               }}
               className={`w-full rounded-none px-4 py-2 ${
@@ -462,9 +530,15 @@ export default function AdminFeatureSectionPage() {
                   fontSize: `${config.headerFontSize || 28}px`,
                   color: config.headerTextColor || '#ffffff',
                 }}
-                className="font-bold leading-tight"
+                className="font-bold leading-tight inline-flex items-center gap-2"
               >
-                {config.title || 'ফিচার'}
+                {config.headerGradient && (
+                  <span aria-hidden="true" className="text-amber-300 text-[0.7em]">✦</span>
+                )}
+                <span>{config.title || 'ফিচার'}</span>
+                {config.headerGradient && (
+                  <span aria-hidden="true" className="text-amber-300 text-[0.7em]">✦</span>
+                )}
               </div>
               {config.subtitle && (
                 <div
@@ -809,6 +883,51 @@ export default function AdminFeatureSectionPage() {
           </div>
 
           <div className="space-y-3.5">
+            {/* 1-Click Theme Presets */}
+            <div>
+              <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                {t('Quick Theme Presets', 'কুইক থিম প্রিসেট')}
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {THEME_PRESETS.map((preset) => {
+                  const active =
+                    (config.headerGradient || '') === preset.headerGradient &&
+                    config.headerBgColor.toLowerCase() === preset.headerBgColor.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setConfig((prev) => ({
+                          ...prev,
+                          headerBgColor: preset.headerBgColor,
+                          headerGradient: preset.headerGradient,
+                          headerTextColor: preset.headerTextColor,
+                          sectionBgColor: preset.sectionBgColor,
+                          borderColor: preset.borderColor,
+                        }));
+                        setDirty(true);
+                        setSuccess('');
+                      }}
+                      className={`flex items-center gap-2 p-2 rounded-lg border text-left transition ${
+                        active
+                          ? 'border-[#031662] bg-blue-50/70 ring-1 ring-[#031662]/30'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span
+                        style={{ background: preset.headerGradient || preset.headerBgColor }}
+                        className="w-6 h-6 rounded shrink-0 border border-white shadow-xs"
+                      />
+                      <span className="text-[11.5px] font-semibold text-slate-800 truncate">
+                        {t(preset.en, preset.bn)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1">
                 {t('Section Title', 'সেকশন শিরোনাম')}
@@ -995,17 +1114,26 @@ export default function AdminFeatureSectionPage() {
 
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                {t('Heading Background Color', 'হেডিং ব্যাকগ্রাউন্ড রঙ')}
+                {t('Heading Background Color (Solid)', 'হেডিং ব্যাকগ্রাউন্ড রঙ')}
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 {HEADER_COLOR_PRESETS.map((preset) => (
                   <button
                     key={preset.hex}
                     type="button"
-                    onClick={() => updateConfig('headerBgColor', preset.hex)}
+                    onClick={() => {
+                      setConfig((prev) => ({
+                        ...prev,
+                        headerBgColor: preset.hex,
+                        headerGradient: '',
+                      }));
+                      setDirty(true);
+                      setSuccess('');
+                    }}
                     title={preset.label}
                     style={{ backgroundColor: preset.hex }}
                     className={`w-7 h-7 rounded-full border-2 transition ${
+                      !config.headerGradient &&
                       config.headerBgColor.toLowerCase() === preset.hex.toLowerCase()
                         ? 'border-slate-900 scale-110'
                         : 'border-slate-300'
@@ -1015,11 +1143,51 @@ export default function AdminFeatureSectionPage() {
                 <input
                   type="color"
                   value={config.headerBgColor}
-                  onChange={(e) => updateConfig('headerBgColor', e.target.value)}
+                  onChange={(e) => {
+                    setConfig((prev) => ({
+                      ...prev,
+                      headerBgColor: e.target.value,
+                      headerGradient: '',
+                    }));
+                    setDirty(true);
+                    setSuccess('');
+                  }}
                   className="w-8 h-7 rounded border border-slate-200 cursor-pointer"
                 />
                 <span className="text-[11px] font-mono text-slate-500 uppercase">
-                  {config.headerBgColor}
+                  {config.headerGradient ? 'GRADIENT' : config.headerBgColor}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
+                {t('Border Color', 'বর্ডারের রঙ')}
+              </label>
+              <div className="flex items-center gap-2 flex-wrap">
+                {BORDER_COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    onClick={() => updateConfig('borderColor', preset.hex)}
+                    title={preset.label}
+                    style={{ backgroundColor: preset.hex }}
+                    className={`w-7 h-7 rounded-full border-2 transition ${
+                      (config.borderColor || '#000000').toLowerCase() ===
+                      preset.hex.toLowerCase()
+                        ? 'border-slate-900 scale-110'
+                        : 'border-slate-300'
+                    }`}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={config.borderColor || '#000000'}
+                  onChange={(e) => updateConfig('borderColor', e.target.value)}
+                  className="w-8 h-7 rounded border border-slate-200 cursor-pointer"
+                />
+                <span className="text-[11px] font-mono text-slate-500 uppercase">
+                  {config.borderColor || '#000000'}
                 </span>
               </div>
             </div>
