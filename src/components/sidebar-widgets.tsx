@@ -90,6 +90,12 @@ export default function SidebarWidgets({
   const bottomAds = sidebarAds.filter(a => a.position === 'sidebar_widget_bottom' || a.position === 'sidebar_banner');
   return (
     <div className="space-y-5">
+      {/* NEW YEAR 2027 BANNER ABOVE সর্বশেষ | সর্বাধিক পঠিত */}
+      <ZoomableAdImage
+        src="/images/happy_new_year_2027.jpg"
+        alt="Happy New Year 2027 - NEWSphere"
+      />
+
       {/* 1. TABS WIDGET (সর্বশেষ | সর্বাধিক পঠিত) */}
       <TabsWidget latest={latestNews} popular={popularNews} />
 
