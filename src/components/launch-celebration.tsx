@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Sparkles, X } from 'lucide-react';
 
 interface LaunchCelebrationProps {
   /** Force playing immediately (used for Admin live preview) */
@@ -32,17 +33,25 @@ interface ConfettiParticle {
 
 const FESTIVE_COLORS = [
   '#0693FF', // NEWSphere Sky Blue
-  '#031662', // NEWSphere Deep Navy
+  '#38BDF8', // Bright Cyan
+  '#EC4899', // New Year Magenta
+  '#8B5CF6', // Royal Purple
   '#F59E0B', // Royal Gold
   '#FDE047', // Shimmering Yellow Gold
-  '#E60023', // Festive Crimson Red
-  '#38BDF8', // Bright Cyan
   '#10B981', // Emerald
   '#F472B6', // Celebration Pink
   '#FFFFFF', // Crisp Sparkle White
 ];
 
-const SPARK_COLORS = ['#FDE047', '#F59E0B', '#0693FF', '#38BDF8', '#FF4D6D', '#FFFFFF'];
+const SPARK_COLORS = [
+  '#FDE047',
+  '#F59E0B',
+  '#EC4899',
+  '#8B5CF6',
+  '#0693FF',
+  '#38BDF8',
+  '#FFFFFF',
+];
 
 function drawStar(ctx: CanvasRenderingContext2D, r: number) {
   ctx.beginPath();
@@ -59,6 +68,8 @@ function drawStar(ctx: CanvasRenderingContext2D, r: number) {
 
 export default function LaunchCelebration({ forcePlay = false, onComplete }: LaunchCelebrationProps) {
   const [active, setActive] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
@@ -91,10 +102,20 @@ export default function LaunchCelebration({ forcePlay = false, onComplete }: Lau
   useEffect(() => {
     if (!active) return;
 
+    setBannerDismissed(false);
+    setBannerVisible(true);
+    const hideBannerTimer = window.setTimeout(() => {
+      setBannerVisible(false);
+    }, 5500);
+
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) {
+      return () => clearTimeout(hideBannerTimer);
+    }
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      return () => clearTimeout(hideBannerTimer);
+    }
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -250,6 +271,15 @@ export default function LaunchCelebration({ forcePlay = false, onComplete }: Lau
       }, 2900)
     );
 
+    // 3.8s: Grand Happy New Year 2027 finale aerial bursts
+    timeouts.push(
+      window.setTimeout(() => {
+        fireSparkBurst(width * 0.25, height * 0.2, isMobile ? 30 : 48);
+        fireSparkBurst(width * 0.5, height * 0.14, isMobile ? 36 : 58);
+        fireSparkBurst(width * 0.75, height * 0.22, isMobile ? 30 : 48);
+      }, 3800)
+    );
+
     const startTime = performance.now();
     const showerDurationMs = 5400; // Rain confetti for 5.4s, then gracefully fade out
     const maxDurationMs = 9500;
@@ -361,6 +391,7 @@ export default function LaunchCelebration({ forcePlay = false, onComplete }: Lau
 
     return () => {
       cancelAnimationFrame(rafId);
+      clearTimeout(hideBannerTimer);
       timeouts.forEach((id) => clearTimeout(id));
       window.removeEventListener('resize', resize);
     };
@@ -369,10 +400,53 @@ export default function LaunchCelebration({ forcePlay = false, onComplete }: Lau
   if (!active) return null;
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="fixed inset-0 z-[9999] pointer-events-none select-none"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="fixed inset-0 z-[9999] pointer-events-none select-none"
+      />
+
+      {!bannerDismissed && (
+        <div
+          className={`fixed top-5 inset-x-0 z-[10000] flex justify-center px-3 pointer-events-none transition-all duration-700 ${
+            bannerVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
+          }`}
+        >
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto relative flex items-center gap-3 px-4 sm:px-5 py-2.5 rounded-full bg-gradient-to-r from-[#be185d] via-[#312e81] to-[#0284c7] text-white border border-amber-300/60 shadow-[0_12px_36px_rgba(3,22,98,0.45)] backdrop-blur-sm"
+          >
+            <div className="w-8 h-8 rounded-full bg-amber-300/20 border border-amber-200/50 flex items-center justify-center shrink-0">
+              <Sparkles size={16} className="text-amber-300" />
+            </div>
+            <div className="leading-tight pr-1">
+              <div className="text-[15px] sm:text-[17px] font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                <span>Happy New Year</span>
+                <span className="text-amber-300">2027</span>
+              </div>
+              <div
+                className="text-[12px] sm:text-[12.5px] text-sky-100/95 font-medium"
+                style={{ fontFamily: 'Bangla, sans-serif' }}
+              >
+                শুভ নববর্ষ ২০২৭ · NEWSphere
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setBannerVisible(false);
+                setBannerDismissed(true);
+              }}
+              aria-label="Close greeting"
+              className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white/90 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

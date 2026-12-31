@@ -65,11 +65,14 @@ export default function AdminCelebrationToggle() {
   const feedbackText =
     feedbackKey === 'on'
       ? t(
-          'Celebration animation enabled on homepage',
-          'হোমপেজে সেলিব্রেশন চালু করা হয়েছে'
+          'Happy New Year 2027 celebration enabled on homepage',
+          'হোমপেজে হ্যাপি নিউ ইয়ার ২০২৭ সেলিব্রেশন চালু করা হয়েছে'
         )
       : feedbackKey === 'off'
-      ? t('Celebration animation turned off', 'সেলিব্রেশন বন্ধ করা হয়েছে')
+      ? t(
+          'Happy New Year 2027 celebration turned off',
+          'হ্যাপি নিউ ইয়ার ২০২৭ সেলিব্রেশন বন্ধ করা হয়েছে'
+        )
       : feedbackKey === 'save_err'
       ? t(
           'Failed to save setting. Please try again.',
@@ -78,8 +81,8 @@ export default function AdminCelebrationToggle() {
       : feedbackKey === 'conn_err'
       ? t('Could not connect to server.', 'সার্ভারে সংযোগ করা যায়নি।')
       : t(
-          'When enabled, confetti and fireworks play when visitors open the homepage.',
-          'চালু করলে হোমপেজ ওপেন হওয়ার সাথে সাথে জরি ও তারাবাজির অ্যানিমেশন দেখাবে।'
+          'When enabled, Happy New Year 2027 confetti, fireworks, and greeting play when visitors open the homepage.',
+          'চালু করলে হোমপেজ ওপেন হওয়ার সাথে সাথে হ্যাপি নিউ ইয়ার ২০২৭ শুভেচ্ছা, জরি ও তারাবাজির অ্যানিমেশন দেখাবে।'
         );
 
   return (
@@ -107,8 +110,8 @@ export default function AdminCelebrationToggle() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13.5px] font-semibold text-slate-900">
                 {t(
-                  'Launch Celebration Animation',
-                  'উদ্বোধন সেলিব্রেশন অ্যানিমেশন'
+                  'Happy New Year 2027 Celebration Animation',
+                  'হ্যাপি নিউ ইয়ার ২০২৭ সেলিব্রেশন অ্যানিমেশন'
                 )}
               </span>
               {!loading && (
