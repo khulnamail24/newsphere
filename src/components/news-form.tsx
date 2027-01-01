@@ -7,6 +7,7 @@ import TiptapEditor from './tiptap';
 import { Upload, X, Save, AlertCircle, Eye, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import MediaModal from '@/components/media-modal';
 import { useAdminLang } from '@/components/admin-lang-context';
+import AuthorTitleInput, { rememberAuthorTitle } from '@/components/author-title-input';
 
 interface Category {
   id: string;
@@ -375,6 +376,9 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
       }
 
       if (res.ok) {
+        if (authorTitle.trim()) {
+          rememberAuthorTitle(authorTitle);
+        }
         if (typeof window !== 'undefined') {
           localStorage.removeItem('kg_news_draft');
         }
@@ -513,8 +517,8 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
         {/* Right Column (1 Col / ~25% width) - Authentic WordPress Sidebar Widgets */}
         <div className="space-y-4 text-xs">
           {/* 1. News Author Title Widget */}
-          <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-hidden">
-            <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
+          <div className="bg-white border border-gray-300 rounded shadow-2xs overflow-visible">
+            <div className="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between rounded-t">
               <h3 className="font-bold text-gray-800 text-xs">{t('News Author Title', 'লেখক / প্রতিনিধির পদবি')}</h3>
               <div className="flex gap-1 text-gray-400">
                 <ChevronUp size={14} className="cursor-pointer" />
@@ -522,12 +526,10 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
             </div>
             <div className="p-3">
               <label className="block text-[11px] text-gray-600 mb-1 font-medium">{t('News Author Title', 'পদবি / পরিচয়')}</label>
-              <input
-                type="text"
+              <AuthorTitleInput
                 value={authorTitle}
-                onChange={(e) => setAuthorTitle(e.target.value)}
-                className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-blue-600 outline-none"
-                placeholder={t('e.g. Special Correspondent', 'যেমন: বিশেষ প্রতিনিধি')}
+                onChange={setAuthorTitle}
+                showHelper
               />
             </div>
           </div>

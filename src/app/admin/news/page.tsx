@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import SafeImage from '@/components/safe-image';
 import { useAdminLang } from '@/components/admin-lang-context';
+import AuthorTitleInput, { rememberAuthorTitle } from '@/components/author-title-input';
 
 interface NewsItem {
   id: string;
@@ -508,6 +509,9 @@ export default function NewsManagementList() {
       });
 
       if (res.ok) {
+        if (quickForm.authorTitle.trim()) {
+          rememberAuthorTitle(quickForm.authorTitle);
+        }
         setQuickEditItem(null);
         await fetchNewsList();
       } else {
@@ -1093,7 +1097,7 @@ export default function NewsManagementList() {
                     .filter(Boolean)
                     .join(', ');
                   const formatted = formatWPDate(item.publishedAt || item.createdAt);
-                  const authorDisplay = item.authorTitle || item.author?.name || 'সম্পাদক ও প্রকাশক';
+                  const authorDisplay = item.authorTitle || 'খবর প্রতিবেদন';
 
                   return (
                     <tr
@@ -1489,12 +1493,11 @@ export default function NewsManagementList() {
 
               <div>
                 <label className="block font-bold mb-1 text-[#2c3338]">{t('Author Title', 'রিপোর্টার/লেখকের পদবি')}</label>
-                <input
-                  type="text"
+                <AuthorTitleInput
                   value={quickForm.authorTitle}
-                  onChange={(e) => setQuickForm({ ...quickForm, authorTitle: e.target.value })}
-                  placeholder={t('e.g. Special Correspondent', 'যেমন: বিশেষ প্রতিনিধি')}
-                  className="w-full border border-[#8c8f94] p-1.5 rounded-[3px] text-xs outline-none focus:border-[#2271b1]"
+                  onChange={(val) => setQuickForm({ ...quickForm, authorTitle: val })}
+                  inputClassName="w-full border border-[#8c8f94] pl-2 pr-11 py-1.5 rounded-[3px] text-xs outline-none focus:border-[#2271b1] bg-white"
+                  showHelper
                 />
               </div>
 

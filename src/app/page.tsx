@@ -196,6 +196,7 @@ export default async function HomePage() {
       (t: any) =>
         t.id !== 'top_news_hero_order' &&
         t.id !== 'custom_breaking_ticker' &&
+        t.id !== 'saved_author_titles' &&
         t.id !== FEATURE_SECTION_ID &&
         !String(t.id).startsWith('cat_order_')
     ) || {

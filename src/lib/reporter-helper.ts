@@ -1,5 +1,8 @@
+export const DEFAULT_AUTHOR_TITLE = 'খবর প্রতিবেদন';
+
 /**
- * Helper to strictly show whatever News Author / Reporter title is saved in the Database for that news.
+ * Helper to show whatever News Author / Reporter title is saved for that news.
+ * When left blank, always falls back to "খবর প্রতিবেদন".
  */
 export function getReporterTitle(news: {
   authorTitle?: string | null;
@@ -16,14 +19,5 @@ export function getReporterTitle(news: {
     return news.reporterName.trim();
   }
 
-  if (
-    news.author?.name &&
-    news.author.name.trim() &&
-    !['Admin', 'admin', 'administrator', 'null'].includes(news.author.name.trim())
-  ) {
-    return news.author.name.trim();
-  }
-
-  return 'নিজস্ব প্রতিবেদক';
+  return DEFAULT_AUTHOR_TITLE;
 }
-
