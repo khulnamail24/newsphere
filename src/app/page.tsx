@@ -679,7 +679,7 @@ export default async function HomePage() {
               />
             ) : (
               <ZoomableAdImage
-                src="/images/neotech_banner.png"
+                src="/images/neotech_banner.png?v=3"
                 alt="Neo Tech Computer বিজ্ঞাপন"
                 wrapperClassName="w-full overflow-hidden rounded-none border border-slate-200/80 bg-white"
                 imgClassName="w-full h-[48px] sm:h-[78px] md:h-[98px] lg:h-[122px] object-fill block"
@@ -707,7 +707,7 @@ export default async function HomePage() {
               />
             ) : (
               <ZoomableAdImage
-                src="/images/kakon_printing_banner.jpg"
+                src="/images/kakon_printing_banner.jpg?v=3"
                 alt="কাকন প্রিন্টিং এন্ড পাবলিকেশনস্ বিজ্ঞাপন"
                 wrapperClassName="w-full overflow-hidden rounded-none border border-slate-200/80 bg-white"
                 imgClassName="w-full h-[48px] sm:h-[78px] md:h-[98px] lg:h-[122px] object-fill block"
@@ -732,7 +732,7 @@ export default async function HomePage() {
               />
             ) : (
               <ZoomableAdImage
-                src="/images/car_hunt_banner.jpg?v=2"
+                src="/images/car_hunt_banner.jpg?v=3"
                 alt="Car Hunt Showroom বিজ্ঞাপন"
                 wrapperClassName="w-full overflow-hidden rounded-none border border-slate-200/80 bg-white"
                 imgClassName="w-full h-[48px] sm:h-[78px] md:h-[98px] lg:h-[122px] object-fill block"
