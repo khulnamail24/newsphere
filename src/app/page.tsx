@@ -682,6 +682,7 @@ export default async function HomePage() {
                 src="/images/neotech_banner.png"
                 alt="Neo Tech Computer বিজ্ঞাপন"
                 wrapperClassName="w-full overflow-hidden rounded-none border border-slate-200/80 bg-white"
+                imgClassName="w-full h-[48px] sm:h-[78px] md:h-[98px] lg:h-[122px] object-fill block"
               />
             )}
 
@@ -709,6 +710,7 @@ export default async function HomePage() {
                 src="/images/kakon_printing_banner.jpg"
                 alt="কাকন প্রিন্টিং এন্ড পাবলিকেশনস্ বিজ্ঞাপন"
                 wrapperClassName="w-full overflow-hidden rounded-none border border-slate-200/80 bg-white"
+                imgClassName="w-full h-[48px] sm:h-[78px] md:h-[98px] lg:h-[122px] object-fill block"
               />
             )}
 
