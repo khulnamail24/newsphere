@@ -7,27 +7,53 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const categories = await prisma.category.findMany({
-      where: {
-        parentId: null,
-      },
-      orderBy: { order: 'asc' },
+    // Fetch ALL categories flat instead of `where: { parentId: null }` because
+    // MongoDB documents seeded without an explicit `parentId: null` field are
+    // skipped by Prisma's null filter.
+    const allCategories = await prisma.category.findMany({
+      orderBy: [{ order: 'asc' }, { name: 'asc' }],
       include: {
         _count: {
           select: { news: true },
         },
-        subCategories: {
-          orderBy: { order: 'asc' },
-          include: {
-            _count: {
-              select: { news: true },
-            },
-          },
-        },
       },
     });
-    return NextResponse.json(categories);
+
+    const idSet = new Set(allCategories.map((c) => c.id));
+    const childrenByParent = new Map<string, typeof allCategories>();
+
+    for (const cat of allCategories) {
+      const pid = typeof cat.parentId === 'string' ? cat.parentId.trim() : '';
+      if (pid && pid !== cat.id && idSet.has(pid)) {
+        const list = childrenByParent.get(pid) || [];
+        list.push(cat);
+        childrenByParent.set(pid, list);
+      }
+    }
+
+    const topLevel = allCategories
+      .filter((cat) => {
+        const pid = typeof cat.parentId === 'string' ? cat.parentId.trim() : '';
+        return !pid || pid === cat.id || !idSet.has(pid);
+      })
+      .map((cat) => {
+        const subs = (childrenByParent.get(cat.id) || []).sort((a, b) => {
+          const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+          if (orderDiff !== 0) return orderDiff;
+          return a.name.localeCompare(b.name);
+        });
+        return {
+          ...cat,
+          parentId: null,
+          subCategories: subs,
+        };
+      });
+
+    return NextResponse.json(topLevel, {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch (error) {
+    console.error('GET /api/categories error:', error);
     return NextResponse.json(
       { error: 'ক্যাটাগরি লোড করার সময় সমস্যা হয়েছে' },
       { status: 500 }

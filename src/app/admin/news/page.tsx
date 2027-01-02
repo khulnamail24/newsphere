@@ -128,10 +128,38 @@ export default function NewsManagementList() {
         setSearchInput(urlQ.trim());
       }
     }
-    fetch('/api/categories')
+    fetch('/api/categories', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
-        if (Array.isArray(data)) setCategories(data);
+        if (!Array.isArray(data)) return;
+        const byName = new Map<string, any[]>();
+        for (const cat of data) {
+          const key = String(cat.name || '').trim().toLowerCase();
+          if (!key) continue;
+          const group = byName.get(key) || [];
+          group.push(cat);
+          byName.set(key, group);
+        }
+        const deduped: any[] = [];
+        Array.from(byName.values()).forEach((group) => {
+          const best = [...group].sort((a, b) => {
+            const newsDiff = (b._count?.news || 0) - (a._count?.news || 0);
+            if (newsDiff !== 0) return newsDiff;
+            return (b.subCategories?.length || 0) - (a.subCategories?.length || 0);
+          })[0];
+          const subSeen = new Set<string>();
+          const mergedSubs: any[] = [];
+          for (const member of group) {
+            for (const sub of member.subCategories || []) {
+              const sk = String(sub.name || '').trim().toLowerCase();
+              if (!sk || subSeen.has(sk)) continue;
+              subSeen.add(sk);
+              mergedSubs.push(sub);
+            }
+          }
+          deduped.push({ ...best, subCategories: mergedSubs });
+        });
+        setCategories(deduped);
       })
       .catch((err) => console.error(err));
     fetchTopNewsIds();
@@ -719,11 +747,17 @@ export default function NewsManagementList() {
             className="border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-1.5 md:py-0.5 outline-none text-xs flex-1 sm:flex-none"
           >
             <option value="">{t('All Categories', 'সব ক্যাটাগরি')}</option>
-            {categories.map((c) => (
+            {categories.flatMap((c: any) => [
               <option key={c.id} value={c.id}>
                 {c.name}
-              </option>
-            ))}
+              </option>,
+              ...(c.subCategories || []).map((sub: any) => (
+                <option key={sub.id} value={sub.id}>
+                  {'\u00A0\u00A0↳ '}
+                  {sub.name}
+                </option>
+              )),
+            ])}
           </select>
 
           <select className="hidden md:inline-block border border-[#8c8f94] bg-white text-[#2c3338] rounded-[3px] px-2 py-0.5 outline-none text-xs">
@@ -1470,11 +1504,17 @@ export default function NewsManagementList() {
                     required
                     className="w-full border border-[#8c8f94] p-1.5 rounded-[3px] text-xs outline-none focus:border-[#2271b1]"
                   >
-                    {categories.map((c) => (
+                    {categories.flatMap((c: any) => [
                       <option key={c.id} value={c.id}>
                         {c.name}
-                      </option>
-                    ))}
+                      </option>,
+                      ...(c.subCategories || []).map((sub: any) => (
+                        <option key={sub.id} value={sub.id}>
+                          {'\u00A0\u00A0↳ '}
+                          {sub.name}
+                        </option>
+                      )),
+                    ])}
                   </select>
                 </div>
 

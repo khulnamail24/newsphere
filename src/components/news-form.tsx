@@ -14,8 +14,93 @@ interface Category {
   name: string;
   slug: string;
   parentId: string | null;
+  order?: number;
+  _count?: {
+    news?: number;
+  };
   subCategories?: Category[];
 }
+
+function dedupeCategoriesForEditor(list: Category[], preserveId?: string): Category[] {
+  const byName = new Map<string, Category[]>();
+  for (const cat of list) {
+    const key = String(cat.name || '').trim().toLowerCase();
+    if (!key) continue;
+    const group = byName.get(key) || [];
+    group.push(cat);
+    byName.set(key, group);
+  }
+
+  const result: Category[] = [];
+  Array.from(byName.values()).forEach((group) => {
+    let best = group[0];
+    if (preserveId) {
+      const matched = group.find((c) => c.id === preserveId);
+      if (matched) best = matched;
+    }
+    if (!preserveId || best.id !== preserveId) {
+      best = [...group].sort((a, b) => {
+        const subDiff = (b.subCategories?.length || 0) - (a.subCategories?.length || 0);
+        const newsDiff = (b._count?.news || 0) - (a._count?.news || 0);
+        if (newsDiff !== 0) return newsDiff;
+        if (subDiff !== 0) return subDiff;
+        return (a.order ?? 0) - (b.order ?? 0);
+      })[0];
+    }
+
+    // Merge unique subcategories from all records in this name group
+    const subSeen = new Set<string>();
+    const mergedSubs: Category[] = [];
+    for (const member of group) {
+      for (const sub of member.subCategories || []) {
+        const subKey = String(sub.name || '').trim().toLowerCase();
+        if (!subKey || subSeen.has(subKey)) continue;
+        subSeen.add(subKey);
+        mergedSubs.push(sub);
+      }
+    }
+
+    result.push({
+      ...best,
+      subCategories: mergedSubs,
+    });
+  });
+
+  return result;
+}
+
+const MOST_USED_SLUGS = new Set([
+  'bangladesh',
+  'khulnanchal',
+  'politics',
+  'economy',
+  'international',
+  'sports',
+  'entertainment',
+  'education',
+  'islam-and-life',
+  'gazette-exclusive',
+  'motamot',
+  'literature',
+  'top-news',
+  'feature',
+]);
+
+const MOST_USED_NAMES = new Set([
+  'বাংলাদেশ',
+  'খুলনাঞ্চল',
+  'রাজনীতি',
+  'অর্থনীতি',
+  'আন্তর্জাতিক',
+  'খেলা',
+  'বিনোদন',
+  'শিক্ষা',
+  'মতামত',
+  'সাহিত্য',
+  'ইসলাম ও জীবন',
+  'টপ নিউজ',
+  'ফিচার',
+]);
 
 interface NewsFormProps {
   initialData?: any;
@@ -106,6 +191,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
   const [categories, setCategories] = useState<Category[]>(DEFAULT_FULL_CATEGORIES);
   const [subCategories, setSubCategories] = useState<Category[]>([]);
   const [categoryTab, setCategoryTab] = useState<'all' | 'most_used'>('all');
+  const [categorySearch, setCategorySearch] = useState('');
   const [showAddCategoryForm, setShowAddCategoryForm] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryParentId, setNewCategoryParentId] = useState('');
@@ -193,27 +279,21 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
     setHasDraft(false);
   };
 
-  // Fetch all parent categories on load (with auto-seed fallback)
+  // Fetch ALL parent categories on load (fresh from DB, deduplicated by display name)
   useEffect(() => {
     const fetchCats = async () => {
       try {
-        let res = await fetch('/api/categories');
-        let data = await res.json();
-        if (res.ok && Array.isArray(data) && data.length < 20) {
-          // Auto-trigger category seeding if missing categories
-          await fetch('/api/seed-categories');
-          res = await fetch('/api/categories');
-          data = await res.json();
-        }
-        if (res.ok && Array.isArray(data)) {
-          setCategories(data);
+        const res = await fetch('/api/categories', { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data) && data.length > 0) {
+          setCategories(dedupeCategoriesForEditor(data, initialData?.categoryId));
         }
       } catch (err) {
         console.error(err);
       }
     };
     fetchCats();
-  }, []);
+  }, [initialData?.categoryId]);
 
   // Sync subcategories when categoryId changes
   useEffect(() => {
@@ -737,14 +817,37 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
                 </button>
               </div>
 
+              {/* Compact Category Search */}
+              <input
+                type="text"
+                value={categorySearch}
+                onChange={(e) => setCategorySearch(e.target.value)}
+                placeholder={t('Search category...', 'ক্যাটাগরি খুঁজুন...')}
+                className="w-full border border-gray-200 rounded px-2.5 py-1 text-[11px] bg-gray-50 focus:bg-white focus:border-blue-500 outline-none"
+              />
+
               {/* Scrollable Category List Container */}
-              <div className="max-h-56 overflow-y-auto border border-gray-200 rounded p-2.5 bg-white space-y-1.5 text-[11px]">
-                {(categoryTab === 'most_used'
-                  ? categories.filter((c) =>
-                      ['bangladesh', 'khulnanchal', 'politics', 'economy', 'international', 'sports', 'entertainment', 'education', 'islam-and-life', 'gazette-exclusive', 'top-news', 'feature'].includes(c.slug)
-                    )
-                  : categories
-                ).map((c) => {
+              <div className="max-h-72 overflow-y-auto border border-gray-200 rounded p-2.5 bg-white space-y-1.5 text-[11px]">
+                {(() => {
+                  const q = categorySearch.trim().toLowerCase();
+                  const baseList =
+                    categoryTab === 'most_used'
+                      ? categories.filter(
+                          (c) =>
+                            MOST_USED_SLUGS.has(String(c.slug || '').toLowerCase()) ||
+                            MOST_USED_NAMES.has(String(c.name || '').trim())
+                        )
+                      : categories;
+                  if (!q) return baseList;
+                  return baseList.filter(
+                    (c) =>
+                      c.name.toLowerCase().includes(q) ||
+                      c.slug.toLowerCase().includes(q) ||
+                      (c.subCategories || []).some((sub) =>
+                        sub.name.toLowerCase().includes(q) || sub.slug.toLowerCase().includes(q)
+                      )
+                  );
+                })().map((c) => {
                   const isPrimaryChecked = categoryId === c.id;
                   const isTagChecked = tagsInput.split(',').map((t: string) => t.trim().toLowerCase()).includes(c.name.toLowerCase());
                   const isChecked = isPrimaryChecked || isTagChecked;
