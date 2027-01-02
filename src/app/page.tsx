@@ -733,7 +733,7 @@ export default async function HomePage() {
                 src="/images/car_hunt_banner.jpg?v=2"
                 alt="Car Hunt Showroom বিজ্ঞাপন"
                 wrapperClassName="w-full overflow-hidden rounded-none border border-slate-200/80 bg-white"
-                imgClassName="w-full h-[44px] sm:h-[70px] md:h-[90px] lg:h-[112px] object-fill block"
+                imgClassName="w-full h-[48px] sm:h-[78px] md:h-[98px] lg:h-[122px] object-fill block"
               />
             )}
 
