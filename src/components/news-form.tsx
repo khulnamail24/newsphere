@@ -8,99 +8,9 @@ import { Upload, X, Save, AlertCircle, Eye, ChevronUp, ChevronDown, Check } from
 import MediaModal from '@/components/media-modal';
 import { useAdminLang } from '@/components/admin-lang-context';
 import AuthorTitleInput, { rememberAuthorTitle } from '@/components/author-title-input';
+import { filterSiteCategories, type SiteCategoryItem } from '@/lib/site-categories';
 
-interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  parentId: string | null;
-  order?: number;
-  _count?: {
-    news?: number;
-  };
-  subCategories?: Category[];
-}
-
-function dedupeCategoriesForEditor(list: Category[], preserveId?: string): Category[] {
-  const byName = new Map<string, Category[]>();
-  for (const cat of list) {
-    const key = String(cat.name || '').trim().toLowerCase();
-    if (!key) continue;
-    const group = byName.get(key) || [];
-    group.push(cat);
-    byName.set(key, group);
-  }
-
-  const result: Category[] = [];
-  Array.from(byName.values()).forEach((group) => {
-    let best = group[0];
-    if (preserveId) {
-      const matched = group.find((c) => c.id === preserveId);
-      if (matched) best = matched;
-    }
-    if (!preserveId || best.id !== preserveId) {
-      best = [...group].sort((a, b) => {
-        const subDiff = (b.subCategories?.length || 0) - (a.subCategories?.length || 0);
-        const newsDiff = (b._count?.news || 0) - (a._count?.news || 0);
-        if (newsDiff !== 0) return newsDiff;
-        if (subDiff !== 0) return subDiff;
-        return (a.order ?? 0) - (b.order ?? 0);
-      })[0];
-    }
-
-    // Merge unique subcategories from all records in this name group
-    const subSeen = new Set<string>();
-    const mergedSubs: Category[] = [];
-    for (const member of group) {
-      for (const sub of member.subCategories || []) {
-        const subKey = String(sub.name || '').trim().toLowerCase();
-        if (!subKey || subSeen.has(subKey)) continue;
-        subSeen.add(subKey);
-        mergedSubs.push(sub);
-      }
-    }
-
-    result.push({
-      ...best,
-      subCategories: mergedSubs,
-    });
-  });
-
-  return result;
-}
-
-const MOST_USED_SLUGS = new Set([
-  'bangladesh',
-  'khulnanchal',
-  'politics',
-  'economy',
-  'international',
-  'sports',
-  'entertainment',
-  'education',
-  'islam-and-life',
-  'gazette-exclusive',
-  'motamot',
-  'literature',
-  'top-news',
-  'feature',
-]);
-
-const MOST_USED_NAMES = new Set([
-  'বাংলাদেশ',
-  'খুলনাঞ্চল',
-  'রাজনীতি',
-  'অর্থনীতি',
-  'আন্তর্জাতিক',
-  'খেলা',
-  'বিনোদন',
-  'শিক্ষা',
-  'মতামত',
-  'সাহিত্য',
-  'ইসলাম ও জীবন',
-  'টপ নিউজ',
-  'ফিচার',
-]);
+type Category = SiteCategoryItem;
 
 interface NewsFormProps {
   initialData?: any;
@@ -115,68 +25,36 @@ const toDatetimeLocal = (dateStr?: string | Date | null) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const DEFAULT_FULL_CATEGORIES: any[] = [
-  { id: 'cat-uncategorized', name: 'Uncategorized', slug: 'uncategorized' },
-  { id: 'cat-economy', name: 'অর্থনীতি', slug: 'economy' },
-  { id: 'cat-it', name: 'আইটি', slug: 'it' },
-  { id: 'cat-international', name: 'আন্তর্জাতিক', slug: 'international' },
-  { id: 'cat-islam', name: 'ইসলাম ও জীবন', slug: 'islam-and-life' },
-  { id: 'cat-udbodhoni', name: 'উদ্বোধনী ক্রোড়পত্র', slug: 'udbodhoni-krorpotro' },
-  { id: 'cat-corona', name: 'করোনা', slug: 'corona' },
+const DEFAULT_FULL_CATEGORIES: Category[] = [
+  { id: 'cat-top-news', name: 'টপ নিউজ', slug: 'top-news', parentId: null, subCategories: [] },
+  { id: 'cat-feature', name: 'ফিচার', slug: 'feature', parentId: null, subCategories: [] },
+  { id: 'cat-bangladesh', name: 'বাংলাদেশ', slug: 'bangladesh', parentId: null, subCategories: [] },
   {
     id: 'cat-khulnanchal',
     name: 'খুলনাঞ্চল',
     slug: 'khulnanchal',
+    parentId: null,
     subCategories: [
-      { id: 'sub-kushtia', name: 'কুষ্টিয়া', slug: 'kushtia' },
-      { id: 'sub-khulna', name: 'খুলনা', slug: 'khulna' },
-      { id: 'sub-chuadanga', name: 'চুয়াডাঙ্গা', slug: 'chuadanga' },
-      { id: 'sub-jhenaidah', name: 'ঝিনাইদহ', slug: 'jhenaidah' },
-      { id: 'sub-narail', name: 'নড়াইল', slug: 'narail' },
-      { id: 'sub-bagerhat', name: 'বাগেরহাট', slug: 'bagerhat' },
-      { id: 'sub-magura', name: 'মাগুরা', slug: 'magura' },
-      { id: 'sub-meherpur', name: 'মেহেরপুর', slug: 'meherpur' },
-      { id: 'sub-jessore', name: 'যশোর', slug: 'jessore' },
-      { id: 'sub-satkhira', name: 'সাতক্ষীরা', slug: 'satkhira' },
-    ]
+      { id: 'sub-khulna', name: 'খুলনা', slug: 'khulna', parentId: 'cat-khulnanchal' },
+      { id: 'sub-kushtia', name: 'কুষ্টিয়া', slug: 'kushtia', parentId: 'cat-khulnanchal' },
+      { id: 'sub-chuadanga', name: 'চুয়াডাঙ্গা', slug: 'chuadanga', parentId: 'cat-khulnanchal' },
+      { id: 'sub-jhenaidah', name: 'ঝিনাইদহ', slug: 'jhenaidah', parentId: 'cat-khulnanchal' },
+      { id: 'sub-narail', name: 'নড়াইল', slug: 'narail', parentId: 'cat-khulnanchal' },
+      { id: 'sub-bagerhat', name: 'বাগেরহাট', slug: 'bagerhat', parentId: 'cat-khulnanchal' },
+      { id: 'sub-magura', name: 'মাগুরা', slug: 'magura', parentId: 'cat-khulnanchal' },
+      { id: 'sub-meherpur', name: 'মেহেরপুর', slug: 'meherpur', parentId: 'cat-khulnanchal' },
+      { id: 'sub-jessore', name: 'যশোর', slug: 'jessore', parentId: 'cat-khulnanchal' },
+      { id: 'sub-satkhira', name: 'সাতক্ষীরা', slug: 'satkhira', parentId: 'cat-khulnanchal' },
+    ],
   },
-  {
-    id: 'cat-sports',
-    name: 'খেলা',
-    slug: 'sports',
-    subCategories: [
-      { id: 'sub-worldcup-2026', name: 'ফুটবল বিশ্বকাপ-২০২৬', slug: 'football-world-cup-2026' }
-    ]
-  },
-  { id: 'cat-gazette-exclusive', name: 'গেজেট এক্সক্লুসিভ', slug: 'gazette-exclusive' },
-  { id: 'cat-chikitsha', name: 'চিকিৎসা', slug: 'chikitsha' },
-  { id: 'cat-chitra-bichitra', name: 'চিত্র বিচিত্র', slug: 'chitra-bichitra' },
-  { id: 'cat-top-news', name: 'টপ নিউজ', slug: 'top-news' },
-  { id: 'cat-dainik-khulna-gazette', name: 'দৈনিক NEWSphere', slug: 'dainik-khulna-gazette' },
-  {
-    id: 'cat-election',
-    name: 'নির্বাচন',
-    slug: 'election',
-    subCategories: [
-      { id: 'sub-kcc-election', name: 'খুলনা সিটি কর্পোরেশন নির্বাচন-২০২৩', slug: 'khulna-city-corporation-election-2023' },
-      { id: 'sub-12th-national-parliament', name: 'দ্বাদশ জাতীয় সংসদ নির্বাচন- ২০২৩', slug: '12th-national-parliament-election-2023' }
-    ]
-  },
-  { id: 'cat-photo-gallery', name: 'ফটো গ্যালারি', slug: 'photo-gallery' },
-  { id: 'cat-feature', name: 'ফিচার', slug: 'feature' },
-  { id: 'cat-fifa-2022', name: 'ফিফা বিশ্বকাপ-২০২২', slug: 'fifa-world-cup-2022' },
-  { id: 'cat-borshopurti', name: 'বর্ষপূর্তির ক্রোড়পত্র', slug: 'borshopurti-krorpotro' },
-  { id: 'cat-bangladesh', name: 'বাংলাদেশ', slug: 'bangladesh' },
-  { id: 'cat-entertainment', name: 'বিনোদন', slug: 'entertainment' },
-  { id: 'cat-biswa-joyer', name: 'বিশ্ব জয়ের রোমাঞ্চকর আসর', slug: 'biswa-joyer-romanchokar-asor' },
-  { id: 'cat-breaking-news', name: 'ব্রেকিং নিউজ', slug: 'breaking-news' },
-  { id: 'cat-video-gallery', name: 'ভিডিও গ্যালারি', slug: 'video-gallery' },
-  { id: 'cat-motamot', name: 'মুক্ত ভাবনা', slug: 'motamot' },
-  { id: 'cat-politics', name: 'রাজনীতি', slug: 'politics' },
-  { id: 'cat-lifestyle', name: 'লাইফ স্টাইল', slug: 'lifestyle' },
-  { id: 'cat-education', name: 'শিক্ষা', slug: 'education' },
-  { id: 'cat-sahitya', name: 'সাহিত্য', slug: 'sahitya' },
-  { id: 'cat-social-media', name: 'সোশ্যাল মিডিয়া', slug: 'social-media' }
+  { id: 'cat-motamot', name: 'মতামত', slug: 'motamot', parentId: null, subCategories: [] },
+  { id: 'cat-international', name: 'আন্তর্জাতিক', slug: 'international', parentId: null, subCategories: [] },
+  { id: 'cat-economy', name: 'অর্থনীতি', slug: 'economy', parentId: null, subCategories: [] },
+  { id: 'cat-education', name: 'শিক্ষা', slug: 'education', parentId: null, subCategories: [] },
+  { id: 'cat-sports', name: 'খেলা', slug: 'sports', parentId: null, subCategories: [] },
+  { id: 'cat-entertainment', name: 'বিনোদন', slug: 'entertainment', parentId: null, subCategories: [] },
+  { id: 'cat-politics', name: 'রাজনীতি', slug: 'politics', parentId: null, subCategories: [] },
+  { id: 'cat-literature', name: 'সাহিত্য', slug: 'literature', parentId: null, subCategories: [] },
 ];
 
 export default function NewsForm({ initialData, newsId }: NewsFormProps) {
@@ -279,14 +157,14 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
     setHasDraft(false);
   };
 
-  // Fetch ALL parent categories on load (fresh from DB, deduplicated by display name)
+  // Fetch active website categories (12 core categories + খুলনাঞ্চল 10 districts)
   useEffect(() => {
     const fetchCats = async () => {
       try {
         const res = await fetch('/api/categories', { cache: 'no-store' });
         const data = await res.json();
         if (res.ok && Array.isArray(data) && data.length > 0) {
-          setCategories(dedupeCategoriesForEditor(data, initialData?.categoryId));
+          setCategories(filterSiteCategories(data, { preserveId: initialData?.categoryId }));
         }
       } catch (err) {
         console.error(err);
@@ -338,10 +216,15 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
       });
       const data = await res.json();
       if (res.ok) {
-        const catRes = await fetch('/api/categories');
+        const catRes = await fetch('/api/categories', { cache: 'no-store' });
         const catData = await catRes.json();
-        if (catRes.ok) {
-          setCategories(catData);
+        if (catRes.ok && Array.isArray(catData)) {
+          setCategories(
+            filterSiteCategories(catData, {
+              preserveId: initialData?.categoryId,
+              extraIds: [data.id],
+            })
+          );
         }
         if (newCategoryParentId) {
           setSubCategoryId(data.id);
@@ -830,14 +713,7 @@ export default function NewsForm({ initialData, newsId }: NewsFormProps) {
               <div className="max-h-72 overflow-y-auto border border-gray-200 rounded p-2.5 bg-white space-y-1.5 text-[11px]">
                 {(() => {
                   const q = categorySearch.trim().toLowerCase();
-                  const baseList =
-                    categoryTab === 'most_used'
-                      ? categories.filter(
-                          (c) =>
-                            MOST_USED_SLUGS.has(String(c.slug || '').toLowerCase()) ||
-                            MOST_USED_NAMES.has(String(c.name || '').trim())
-                        )
-                      : categories;
+                  const baseList = categories;
                   if (!q) return baseList;
                   return baseList.filter(
                     (c) =>

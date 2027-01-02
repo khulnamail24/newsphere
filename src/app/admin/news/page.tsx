@@ -18,6 +18,7 @@ import {
 import SafeImage from '@/components/safe-image';
 import { useAdminLang } from '@/components/admin-lang-context';
 import AuthorTitleInput, { rememberAuthorTitle } from '@/components/author-title-input';
+import { filterSiteCategories } from '@/lib/site-categories';
 
 interface NewsItem {
   id: string;
@@ -132,34 +133,7 @@ export default function NewsManagementList() {
       .then((res) => res.json())
       .then((data) => {
         if (!Array.isArray(data)) return;
-        const byName = new Map<string, any[]>();
-        for (const cat of data) {
-          const key = String(cat.name || '').trim().toLowerCase();
-          if (!key) continue;
-          const group = byName.get(key) || [];
-          group.push(cat);
-          byName.set(key, group);
-        }
-        const deduped: any[] = [];
-        Array.from(byName.values()).forEach((group) => {
-          const best = [...group].sort((a, b) => {
-            const newsDiff = (b._count?.news || 0) - (a._count?.news || 0);
-            if (newsDiff !== 0) return newsDiff;
-            return (b.subCategories?.length || 0) - (a.subCategories?.length || 0);
-          })[0];
-          const subSeen = new Set<string>();
-          const mergedSubs: any[] = [];
-          for (const member of group) {
-            for (const sub of member.subCategories || []) {
-              const sk = String(sub.name || '').trim().toLowerCase();
-              if (!sk || subSeen.has(sk)) continue;
-              subSeen.add(sk);
-              mergedSubs.push(sub);
-            }
-          }
-          deduped.push({ ...best, subCategories: mergedSubs });
-        });
-        setCategories(deduped);
+        setCategories(filterSiteCategories(data));
       })
       .catch((err) => console.error(err));
     fetchTopNewsIds();
